@@ -117,6 +117,13 @@ class GiantsrecompApp : public rex::ReXApp {
   static skylanders::TitleMusicSource TitleMusic() { return {{"level/title.arc", "0x6986a413.wav.hz"}}; }
 
   void OnPreSetup(rex::RuntimeConfig& config) override {
+#if REX_PLATFORM_ANDROID
+    // The console's 1000x600 scene (the larger one needs D3D12's 4096-tile EDRAM; the menu's
+    // smaller sizes are for the frame rate), and larger menus for a 6" screen (the owner's wish,
+    // 2026-11-29). Before the EDRAM default below, which reads scene_size.
+    SetDefaultIfUnset("scene_size", "");
+    SetDefaultIfUnset("menu_scale", "1.15");
+#endif
     // "Fenstergröße: Automatisch" in fullscreen: the screen's size for this start, so an ultrawide
     // screen gets the wider picture by itself (UltrawideActive below reads `resolution`).
     skylanders::ResolutionFromScreenIfAutomatic();
