@@ -36,6 +36,9 @@
 #include "game/toy_portraits.h"
 #include "game/toy_upgrades.h"
 #include "localization.h"
+#ifdef GIANTS_NATIVE_X_RENDERER
+#include "native_x_renderer_giants.h"
+#endif
 #include "portal_rex/achievements_ui.h"
 #include "portal_rex/discord_presence.h"
 #include "portal_rex/portal_menu.h"
@@ -156,6 +159,11 @@ class GiantsrecompApp : public rex::ReXApp {
     // follows frame_rate_limit, and it keeps its speed at more frames (measured, docs/STATUS.md).
     // "30 as on the console" in the menu is the limit 30, so it stays when chosen.
     SetDefault("frame_rate_limit", "60");
+#ifdef GIANTS_NATIVE_X_RENDERER
+    // NativeXRenderer draws the game from the command processor's registers (register mode, as in Spyro's
+    // Adventure): the default whenever it is turned on.
+    SetDefaultIfUnset("native_x_renderer_cp", "true");
+#endif
     // The final picture sharpened (the menu's "Quality" preset) unless the settings file
     // or the command line sets present_effect (the owner asked for the best picture by default,
     // 2026-10-21). resolution_scale, the preset's other half, belongs to the GPU plugin, which
@@ -195,6 +203,13 @@ class GiantsrecompApp : public rex::ReXApp {
   }
 
   void OnPostSetup() override {
+#ifdef GIANTS_NATIVE_X_RENDERER
+    // NativeXRenderer (experimental, src/native_x_renderer_giants.cpp): before the guest starts; its hooks are
+    // pass-throughs until --native_x_renderer is on.
+    native_x_renderer::Initialize(giantsrecomp::NativeXRendererProfile(),
+                                  runtime() ? runtime()->graphics_system() : nullptr, window(),
+                                  runtime() ? runtime()->cache_root() : std::filesystem::path());
+#endif
     // One figure folder for every game (Documents\Skylanders\Figures), like the real figures next
     // to the portal; the first start copies this game's old per-game folder into it.
     skylanders::InstallPortal(skylanders::SharedFiguresDir(user_data_root()));

@@ -117,6 +117,16 @@ endif()
 
 target_link_libraries(giantsrecompiled PRIVATE skylanders_portal_rex skylanders_alchemy)
 # The exe's icon: the game's logo from the owner's disc (rom/nxeart), made at build time (#29).
+# NativeXRenderer (experimental): draws the game's D3D calls natively instead of emulating Xenos. Off unless
+# GIANTS_NATIVE_X_RENDERER_DIR points at a checkout of it; the game side is src/native_x_renderer_giants.cpp.
+set(GIANTS_NATIVE_X_RENDERER_DIR "" CACHE PATH "A NativeXRenderer checkout to build in (empty: none)")
+if(GIANTS_NATIVE_X_RENDERER_DIR)
+    add_subdirectory("${GIANTS_NATIVE_X_RENDERER_DIR}" "${CMAKE_BINARY_DIR}/native_x_renderer")
+    target_sources(giantsrecompiled PRIVATE src/native_x_renderer_giants.cpp)
+    target_compile_definitions(giantsrecompiled PRIVATE GIANTS_NATIVE_X_RENDERER=1)
+    target_link_libraries(giantsrecompiled PRIVATE native_x_renderer)
+    native_x_renderer_copy_runtime(giantsrecompiled)
+endif()
 skylanders_game_icon(giantsrecompiled "${CMAKE_CURRENT_SOURCE_DIR}/rom")
 
 # --- Pinned game executable -------------------------------------------------
