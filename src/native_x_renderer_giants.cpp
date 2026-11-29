@@ -16,6 +16,9 @@
 
 #include "native_x_renderer_giants.h"
 
+#include <bit>
+#include <cstring>
+
 #include <native_x_renderer/hooks.h>
 
 // SetRenderTarget 0x823D53C0 (SSA 0x8229A048: 88 %, the device offsets +128), SetDepthStencilSurface 0x823D5750
@@ -25,6 +28,39 @@ NATIVE_X_RENDERER_HOOK(823D53C0, SetRenderTarget)
 NATIVE_X_RENDERER_HOOK(823D5750, SetDepthStencilSurface)
 NATIVE_X_RENDERER_HOOK(823DE5B8, ClearF)
 NATIVE_X_RENDERER_HOOK(823DA640, Present)
+
+// SetSurfaces 0x823D5A28 (no match in Spyro's Adventure): the engine binds its render targets and depth at once,
+// from a list {depth, RT0, RT1, RT2, RT3} (stw r28,12832 / r4,12816 / r7,12820 / r5,12824 / r30,12828). The calls
+// NativeXRenderer knows take one surface each: each is told as SetRenderTarget(dev, i, surface) or
+// SetDepthStencilSurface(dev, surface), with the registers restored for the game. Without it the register mode
+// knew none of the scene's surfaces, drew into targets of the output's height and cleared others (the title
+// screen's 3D background black, 2026-11-29).
+REX_EXTERN(__imp__sub_823D5A28);
+REX_HOOK_RAW(sub_823D5A28) {
+  if (::native_x_renderer::detail::g_hooks_active) [[unlikely]] {
+    const uint64_t r4 = ctx.r4.u64, r5 = ctx.r5.u64;
+    const uint32_t list = ctx.r4.u32;
+    if (list) {
+      for (uint32_t i = 0; i < 5; ++i) {
+        uint32_t surface;
+        std::memcpy(&surface, base + list + 4 * i, 4);
+        surface = std::byteswap(surface);  // big-endian guest memory
+        if (!surface) continue;
+        if (i == 0) {
+          ctx.r4.u64 = surface;
+          ::native_x_renderer::detail::Enter(::native_x_renderer::Call::kSetDepthStencilSurface, ctx, base);
+        } else {
+          ctx.r4.u64 = i - 1;
+          ctx.r5.u64 = surface;
+          ::native_x_renderer::detail::Enter(::native_x_renderer::Call::kSetRenderTarget, ctx, base);
+        }
+      }
+    }
+    ctx.r4.u64 = r4;
+    ctx.r5.u64 = r5;
+  }
+  __imp__sub_823D5A28(ctx, base);
+}
 
 // Resolve 0x823DED00 (SSA 0x822A1560: 82 %): level in r8, the clear color in r9 (SSA: slice r9, clear color r10).
 REX_EXTERN(__imp__sub_823DED00);
