@@ -79,11 +79,20 @@ set(GIANTSRECOMP_SOURCES
 
 if(WIN32)
     add_executable(giantsrecompiled WIN32 ${GIANTSRECOMP_SOURCES})
+elseif(ANDROID)
+    # Android: the game is libmain.so, which SDL's SDLActivity loads and runs (SDL_main).
+    add_library(giantsrecompiled SHARED ${GIANTSRECOMP_SOURCES})
+    set_target_properties(giantsrecompiled PROPERTIES OUTPUT_NAME main)
 else()
     add_executable(giantsrecompiled ${GIANTSRECOMP_SOURCES})
 endif()
 
 rexglue_setup_target(giantsrecompiled GPU_PLUGINS xenos)
+if(ANDROID AND TARGET giantsrecompiled_recomp)
+    # The NDK turns on -fstack-protector-strong and _FORTIFY_SOURCE for everything; in the
+    # recompiled game code (huge functions with local buffers) the checks cost time on every call.
+    target_compile_options(giantsrecompiled_recomp PRIVATE -fno-stack-protector -U_FORTIFY_SOURCE)
+endif()
 
 # The developer kit (a separate private repository, tsapZ/SkylandersDevKit): level loading and
 # level sweeps for test runs. Built only into a developer build folder (a local

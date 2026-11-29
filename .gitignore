@@ -33,3 +33,10 @@ CMakeUserPresets.json
 # Profile-guided builds: counts of instrumented runs, merged profiles (made from the owner's saves)
 *.profraw
 *.profdata
+
+# Android build outputs
+/android/.gradle/
+/android/build/
+/android/app/build/
+/android/app/src/main/jniLibs/
+/android/local.properties
