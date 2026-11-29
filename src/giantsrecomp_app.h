@@ -163,6 +163,17 @@ class GiantsrecompApp : public rex::ReXApp {
     // NativeXRenderer draws the game from the command processor's registers (register mode, as in Spyro's
     // Adventure): the default whenever it is turned on.
     SetDefaultIfUnset("native_x_renderer_cp", "true");
+#if REX_PLATFORM_ANDROID
+    // The game's own resolution, as the Xenos path draws it (NativeXRenderer's default is the largest the screen
+    // takes: 1.5 on a 1920x1080 display, the native renderer then slower than the emulated one).
+    SetDefaultIfUnset("native_x_renderer_resolution_scale", "1");
+#endif
+#endif
+#if REX_PLATFORM_ANDROID
+    // 1280x720 as on the console: "Automatic" takes the screen's size (1920x1080 on the Ayn Thor), and the
+    // game then renders its scene and output at 1080p, which a phone GPU can't hold (SSARecomp-Android measured
+    // the Thor GPU-bound at 1120x704 already).
+    SetDefaultIfUnset("resolution", "1280x720");
 #endif
     // The final picture sharpened (the menu's "Quality" preset) unless the settings file
     // or the command line sets present_effect (the owner asked for the best picture by default,

@@ -14,6 +14,15 @@ import java.util.ArrayList;
  *   Android/data/de.pixdel.giantsrecomp/files/userdata  saves, figures and settings
  */
 public class SSAActivity extends SDLActivity {
+    /**
+     * Always landscape, never turned (the owner's wish, 2026-11-29). SDL would ask for the sensor's
+     * landscape from its window; the manifest's fixed landscape stays instead.
+     */
+    @Override
+    public void setOrientationBis(int w, int h, boolean resizable, String hint) {
+        setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE);
+    }
+
     private static final String TAG = "GiantsRecomp";
 
     @Override
