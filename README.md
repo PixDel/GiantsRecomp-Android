@@ -20,6 +20,30 @@ nothing of it comes with this project.
 
 > Unofficial fan project. Not affiliated with or endorsed by Activision or Toys for Bob.
 
+## Android port (this fork, experimental)
+
+This fork (branch `android`) builds tsapZ's GiantsRecomp for Android, the same way as
+[SSARecomp-Android](https://github.com/PixDel/SSARecomp-Android) does Spyro's Adventure: the app
+`de.pixdel.giantsrecomp`, Vulkan with the bundled Turnip driver, touch controls, the virtual portal
+menu. Tested so far on the Ayn Thor (Snapdragon 8 Gen 2): the intro and title screen run with the
+emulated and the native renderer. Not released yet.
+
+What is different from the Windows version:
+
+- **Always landscape**, the screen's own size; the game draws its 1280x720 picture by default.
+- **Settings menu** (the touch Menu button, or Back+RB): made for a handheld.
+  - Graphics: **Frame rate** (30 or 60), **3D picture size** (Performance 500x300, Balanced
+    640x384, Sharp 800x480, Original 1000x600, the default), **Native renderer**
+    (NativeXRenderer, experimental), **Frame generation**, **Graphics driver**, sharpening,
+    texture filtering, glow and **Menu size**. No presets or internal resolution multiples.
+  - **Menu size** (Normal, Large, Very large): the menus and their text, *Large* by default.
+  - Left out: window size and fullscreen, monitor, VSync, render path, graphics card, graphics
+    interface, HD textures, FXAA, mods, Discord, keyboard and mouse, *All settings*.
+  - Portal: the virtual menu or none (no USB portal on Android yet). Controls: the on-screen
+    controls.
+  - Game: *Quit the game* closes the app, *Restart the game* starts it again. Both ask first.
+- **Sound** decoded as on PC (no NEON in FFmpeg's XMA path) at 48 kHz, paused in the background.
+
 ## Questions people ask
 
 **Can I use my real portal and figures?** Yes. Plug it in: the game finds it by itself (F4 > Portal is *Automatic*), reads your figures and saves their progress on them, as on the console, and the portal menu still has the figures you don't own. Every figure you put on gets a backup file. *Real USB portal only* leaves the menu out. The PS3, Wii and PC portals work as they are, also with the WinUSB driver a Dolphin or Cemu setup gives them; an Xbox 360 portal needs WinUSB (Zadig), as for Xenia. If yours doesn't work, F4 > Game > *Report a problem*: its log says what the game saw.
