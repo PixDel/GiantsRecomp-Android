@@ -267,6 +267,11 @@ registers = ["r3"]
 # The pass after the scene (sub_8219EC20 / sub_8219F328), 960x540 from the screen: sized with the scene
 # (hooks/scene_size_hook.cpp, the ground's shadows at a smaller scene, 2026-11-30).
 [[midasm_hook]]
+address = 0x8219E12C
+name = "ScenePassSizeHook"
+registers = ["r11", "r30"]
+
+[[midasm_hook]]
 address = 0x8219ECCC
 name = "ScenePassHeightHook"
 registers = ["r28"]

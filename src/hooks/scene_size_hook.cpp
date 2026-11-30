@@ -167,6 +167,17 @@ void ScenePassWidthHook(PPCRegister& r) {
   if (!size.width || r.u32 != 960) return;
   r.u64 = size.width;
 }
+// 0x8219E12C (mr r5,r30 before bl sub_8219EC20): sub_8219E0A8 hands sub_8219EC20 the screen's size
+// limited to 1000x600 (r11 the width, r30 the height), which it keeps at +52/+56 and makes its first
+// target of. With a smaller scene that target stayed 1000x600, and the distant scenery (the meadow
+// and sky above the stairs) came out black. It takes the scene's size too.
+void ScenePassSizeHook(PPCRegister& r11, PPCRegister& r30) {
+  const Size& size = Configured();
+  if (!size.width) return;
+  if (r11.u32 == kGameWidth) r11.u64 = size.width;
+  if (r30.u32 == kGameHeight) r30.u64 = size.height;
+}
+
 void ScenePassHeightHook(PPCRegister& r) {
   const Size& size = Configured();
   if (!size.width || r.u32 != 540) return;
