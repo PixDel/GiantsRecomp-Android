@@ -260,6 +260,7 @@ final class SecondScreen {
         boolean any = false;
         for (Figure f : figures) any |= f.bottomId >= 0;
         combineButton.setVisibility(any ? View.VISIBLE : View.GONE);
+        if (status != null) status.setVisibility(combine ? View.INVISIBLE : View.VISIBLE);  // room for the button's text
         combineButton.setText(!combine ? activity.getString(R.string.second_screen_combine)
                 : combineTop == null ? activity.getString(R.string.second_screen_combine_top)
                 : activity.getString(R.string.second_screen_combine_bottom, combineTop.name));
