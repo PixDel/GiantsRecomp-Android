@@ -51,7 +51,7 @@ public class SetupActivity extends Activity {
 
     private TextView status;
     private ProgressBar progress;
-    private Button isoButton, dllButton, driverButton, playButton;
+    private Button isoButton, dllButton, driverButton, playButton, storageButton;
     private TextView driverNote;
 
     /** The driver the player imported (files/drivers/*.so), or null. */
@@ -65,7 +65,9 @@ public class SetupActivity extends Activity {
     private final Handler ui = new Handler(Looper.getMainLooper());
 
     private File base() { return getExternalFilesDir(null); }
-    private File rom() { return new File(base(), "rom"); }
+    private File rom() { return GameStorage.rom(this); }
+    /** Where a new import of the disc goes (GameStorage: the device or the microSD card). */
+    private File gameBase() { return GameStorage.gameBase(this); }
     private boolean gameInstalled() { return new File(rom(), "default.xex").isFile(); }
 
     @Override
@@ -128,6 +130,15 @@ public class SetupActivity extends Activity {
         intro.setPadding(0, dp(16), 0, dp(8));
         intro.setMaxWidth(dp(640));
         col.addView(intro);
+
+        // Where the game files go: the device or a microSD card (GameStorage), when there is a card.
+        storageButton = button("");
+        storageButton.setOnClickListener(v -> {
+            GameStorage.choose(this, GameStorage.SD.equals(GameStorage.chosen(this)) ? GameStorage.INTERNAL
+                                                                                      : GameStorage.SD);
+            refresh(null);
+        });
+        col.addView(storageButton);
 
         isoButton = button(getString(R.string.setup_pick_iso));
         isoButton.setOnClickListener(v -> pick(PICK_ISO));
@@ -215,6 +226,13 @@ public class SetupActivity extends Activity {
         boolean installed = gameInstalled();
         boolean dll = new File(base(), "Lossless.dll").isFile();
         isoButton.setEnabled(!busy);
+        File sd = GameStorage.sdBase(this);
+        storageButton.setVisibility(sd != null ? View.VISIBLE : View.GONE);
+        storageButton.setEnabled(!busy);
+        boolean onSd = GameStorage.SD.equals(GameStorage.chosen(this)) && sd != null;
+        File where = onSd ? sd : GameStorage.internalBase(this);
+        storageButton.setText(getString(onSd ? R.string.setup_storage_sd : R.string.setup_storage_internal,
+                gb(where.getUsableSpace())));
         isoButton.setText(installed ? R.string.setup_repick_iso : R.string.setup_pick_iso);
         dllButton.setEnabled(!busy);
         dllButton.setText(dll ? R.string.setup_repick_dll : R.string.setup_pick_dll);
@@ -358,7 +376,7 @@ public class SetupActivity extends Activity {
         setBusy(true);
         refresh(getString(R.string.setup_reading));
         new Thread(() -> {
-            File tmp = new File(base(), "rom.new");
+            File tmp = new File(gameBase(), "rom.new");
             String result;
             try (ParcelFileDescriptor pfd = getContentResolver().openFileDescriptor(uri, "r");
                  FileInputStream in = new FileInputStream(pfd.getFileDescriptor())) {
@@ -371,8 +389,8 @@ public class SetupActivity extends Activity {
                 }
                 deleteTree(tmp);
                 long need = channel.size();
-                if (base().getUsableSpace() < need + (256L << 20)) {
-                    throw new UserError(getString(R.string.setup_no_space, gb(need), gb(base().getUsableSpace())));
+                if (gameBase().getUsableSpace() < need + (256L << 20)) {
+                    throw new UserError(getString(R.string.setup_no_space, gb(need), gb(gameBase().getUsableSpace())));
                 }
                 final long[] lastUi = { 0 };
                 disc.extract(tmp, SKIP, (done, total, path) -> {
@@ -393,8 +411,8 @@ public class SetupActivity extends Activity {
                     Log.w(TAG, "default.xex " + hash + " is not a supported version");
                     throw new UserError(getString(R.string.setup_wrong_version));
                 }
-                File rom = rom();
-                File old = new File(base(), "rom.old");
+                File rom = new File(gameBase(), "rom");
+                File old = new File(gameBase(), "rom.old");
                 deleteTree(old);
                 if (rom.exists() && !rom.renameTo(old)) throw new IOException("cannot move " + rom);
                 if (!tmp.renameTo(rom)) throw new IOException("cannot move " + tmp);

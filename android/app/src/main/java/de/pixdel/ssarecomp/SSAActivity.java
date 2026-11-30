@@ -135,7 +135,7 @@ public class SSAActivity extends SDLActivity {
     @Override
     protected String[] getArguments() {
         File base = getExternalFilesDir(null);
-        File rom = new File(base, "rom");
+        File rom = GameStorage.rom(this);  // the device or the microSD card
         File userData = new File(base, "userdata");
         userData.mkdirs();
 

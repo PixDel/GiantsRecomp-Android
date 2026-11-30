@@ -34,4 +34,6 @@
     <string name="second_screen_combine_top">Pick the top half</string>
     <string name="second_screen_combine_bottom">%1$s top: pick the bottom half</string>
     <string name="second_screen_traps">Traps</string>
+    <string name="setup_storage_internal">Game files: device storage (%1$s free) - tap for the microSD card</string>
+    <string name="setup_storage_sd">Game files: microSD card (%1$s free) - tap for the device storage</string>
 </resources>

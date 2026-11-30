@@ -33,4 +33,6 @@
     <string name="second_screen_combine_top">Oberteil wählen</string>
     <string name="second_screen_combine_bottom">Oberteil %1$s: Unterteil wählen</string>
     <string name="second_screen_traps">Fallen</string>
+    <string name="setup_storage_internal">Spieldateien: Gerätespeicher (%1$s frei) - tippen für microSD</string>
+    <string name="setup_storage_sd">Spieldateien: microSD-Karte (%1$s frei) - tippen für Gerätespeicher</string>
 </resources>
