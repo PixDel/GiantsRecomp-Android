@@ -5,6 +5,7 @@ import android.content.Intent;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -71,6 +72,12 @@ public class SetupActivity extends Activity {
     private boolean gameInstalled() { return new File(rom(), "default.xex").isFile(); }
 
     @Override
+    protected void onResume() {
+        super.onResume();
+        if (storageButton != null) refresh(null);  // back from the all-files-access screen
+    }
+
+    @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         Intent start = getIntent();
@@ -134,8 +141,18 @@ public class SetupActivity extends Activity {
         // Where the game files go: the device or a microSD card (GameStorage), when there is a card.
         storageButton = button("");
         storageButton.setOnClickListener(v -> {
-            GameStorage.choose(this, GameStorage.SD.equals(GameStorage.chosen(this)) ? GameStorage.INTERNAL
-                                                                                      : GameStorage.SD);
+            boolean toSd = !GameStorage.SD.equals(GameStorage.chosen(this));
+            GameStorage.choose(this, toSd ? GameStorage.SD : GameStorage.INTERNAL);
+            // On the card the games share skylanders-android/<title>; that needs "All files access" (asked once).
+            if (toSd && !GameStorage.allFiles() && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                try {
+                    startActivity(new android.content.Intent(
+                            android.provider.Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
+                            android.net.Uri.parse("package:" + getPackageName())));
+                } catch (RuntimeException e) {
+                    Log.w(TAG, "cannot ask for all files access", e);
+                }
+            }
             refresh(null);
         });
         col.addView(storageButton);
@@ -226,13 +243,16 @@ public class SetupActivity extends Activity {
         boolean installed = gameInstalled();
         boolean dll = new File(base(), "Lossless.dll").isFile();
         isoButton.setEnabled(!busy);
-        File sd = GameStorage.sdBase(this);
+        File sd = GameStorage.sdAppBase(this);
         storageButton.setVisibility(sd != null ? View.VISIBLE : View.GONE);
         storageButton.setEnabled(!busy);
         boolean onSd = GameStorage.SD.equals(GameStorage.chosen(this)) && sd != null;
-        File where = onSd ? sd : GameStorage.internalBase(this);
-        storageButton.setText(getString(onSd ? R.string.setup_storage_sd : R.string.setup_storage_internal,
-                gb(where.getUsableSpace())));
+        File where = onSd ? GameStorage.sdBase(this) : GameStorage.internalBase(this);
+        storageButton.setText(getString(onSd ? (GameStorage.allFiles() ? R.string.setup_storage_sd_shared
+                                                                         : R.string.setup_storage_sd)
+                                             : R.string.setup_storage_internal,
+                gb(where.getParentFile() != null && !where.exists() ? where.getParentFile().getUsableSpace()
+                                                                    : where.getUsableSpace())));
         isoButton.setText(installed ? R.string.setup_repick_iso : R.string.setup_pick_iso);
         dllButton.setEnabled(!busy);
         dllButton.setText(dll ? R.string.setup_repick_dll : R.string.setup_pick_dll);

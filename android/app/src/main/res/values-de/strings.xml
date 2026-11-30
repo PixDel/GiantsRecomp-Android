@@ -35,4 +35,5 @@
     <string name="second_screen_traps">Fallen</string>
     <string name="setup_storage_internal">Spieldateien: Gerätespeicher (%1$s frei) - tippen für microSD</string>
     <string name="setup_storage_sd">Spieldateien: microSD-Karte (%1$s frei) - tippen für Gerätespeicher</string>
+    <string name="setup_storage_sd_shared">Spieldateien: microSD, skylanders-android (%1$s frei) - tippen für Gerätespeicher</string>
 </resources>
