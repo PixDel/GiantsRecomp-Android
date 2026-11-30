@@ -61,6 +61,13 @@ struct Size {
 
 Size ConfiguredSize() {
   Size size;
+  // The native renderer (NativeXRenderer) draws the game's own 1000x600 scene at its own scale: a smaller scene
+  // drew the ground black there (its depth pre-pass and colour pass disagreed, 2026-11-30); giantsrecomp_app.h
+  // turns a smaller scene_size into native_x_renderer_resolution_scale instead.
+  if (rex::cvar::GetFlagByName("native_x_renderer") == "true") {
+    REXLOG_INFO("Scene size: the native renderer is on; the game's 1000x600 scene, scaled by the renderer");
+    return size;
+  }
   const std::string text = REXCVAR_GET(scene_size);
   unsigned w = 0, h = 0;
   if (!text.empty() && std::sscanf(text.c_str(), "%ux%u", &w, &h) == 2 && w >= 320 && h >= 240 && w <= 7680 &&
@@ -135,6 +142,26 @@ void EdramDepthBaseHook(PPCRegister& r9, PPCRegister& r11) {
   if (logged.fetch_add(1) < 4) {
     REXLOG_INFO("Scene size: depth surface of {} tiles at EDRAM tile {} of {}", r11.u32, r9.u32, tiles);
   }
+}
+
+// The pass after the scene that sub_8219EC20 sets up and sub_8219F328 draws (its target and viewport): the
+// game sizes it from the screen, 960x540 for a screen above 1000x600 (the scene's 1000x600 at 0.96 x 0.9),
+// whatever the scene is. With a smaller scene it stayed 960x540, and the ground's shadows came out as dark
+// rectangles beside the Skylander, moved towards the top left (Ayn Thor and PC at 640x384, 2026-11-30). Its
+// size is the scene's, as the game makes it for a screen below 960 wide (sub_8218ED90 / sub_8218EDD8); scaled
+// to 0.96 x 0.9 of the scene it drew black blocks.
+// 0x8219ECCC (r28) and 0x8219F420 (r3): the height; 0x8219ED08 (r4) and 0x8219F3E8 (r29): the width.
+void ScenePassWidthHook(PPCRegister& r) {
+  const Size& size = Configured();
+  if (!size.width || r.u32 != 960) return;
+  r.u64 = size.width;
+}
+void ScenePassHeightHook(PPCRegister& r) {
+  const Size& size = Configured();
+  if (!size.width || r.u32 != 540) return;
+  r.u64 = size.height;
+  static std::atomic<int> logged{0};
+  if (logged.fetch_add(1) < 2) REXLOG_INFO("Scene size: the pass after the scene 960x540 -> {}x{}", size.width, r.u32);
 }
 
 // loc_82193A60: r5 = the scene's height, the screen's but at most 600.

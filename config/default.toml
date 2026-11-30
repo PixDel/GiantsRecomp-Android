@@ -264,6 +264,28 @@ address = 0x8218EE10
 name = "SceneHeightResultHook"
 registers = ["r3"]
 
+# The pass after the scene (sub_8219EC20 / sub_8219F328), 960x540 from the screen: sized with the scene
+# (hooks/scene_size_hook.cpp, the ground's shadows at a smaller scene, 2026-11-30).
+[[midasm_hook]]
+address = 0x8219ECCC
+name = "ScenePassHeightHook"
+registers = ["r28"]
+
+[[midasm_hook]]
+address = 0x8219ED08
+name = "ScenePassWidthHook"
+registers = ["r4"]
+
+[[midasm_hook]]
+address = 0x8219F3E8
+name = "ScenePassWidthHook"
+registers = ["r29"]
+
+[[midasm_hook]]
+address = 0x8219F420
+name = "ScenePassHeightHook"
+registers = ["r3"]
+
 # The EDRAM plan for a scene larger than the 360's (GiantsRecomp #30), as Swap Force's two hooks of
 # the same name. Giants allocates EDRAM per render pass only (Swap Force's frame planner heap isn't
 # in this game: no lis r5,0x20 anywhere, and the surfaces' _overrideBase is never set), so two are
