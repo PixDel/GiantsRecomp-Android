@@ -123,6 +123,18 @@ class GiantsrecompApp : public rex::ReXApp {
     // smaller sizes are for the frame rate), and larger menus for a 6" screen (the owner's wish,
     // 2026-11-29). Before the EDRAM default below, which reads scene_size.
     SetDefaultIfUnset("scene_size", "");
+    // A size the menu doesn't offer (an older build's 500x300, still in the owner's settings file) becomes the
+    // nearest one it does: the menu showed no choice for it, and the size seemed stuck (2026-11-30).
+    {
+      const std::string size = REXCVAR_GET(scene_size);
+      unsigned w = 0, h = 0;
+      if (size != "480x288" && size != "640x384" && size != "800x480" && !size.empty() &&
+          std::sscanf(size.c_str(), "%ux%u", &w, &h) == 2) {
+        const char* nearest = w < 560 ? "480x288" : w < 720 ? "640x384" : w < 900 ? "800x480" : "";
+        REXLOG_INFO("Scene size: {} is not one of the menu's sizes; {}", size, *nearest ? nearest : "Original");
+        rex::cvar::SetFlagByName("scene_size", nearest);
+      }
+    }
     SetDefaultIfUnset("menu_scale", "1.15");
     // The fastest core for the game's main thread (the one that swaps): here "Main XThread". The SDK's default
     // ("JQ Worker 0", Spyro's Adventure's main thread) caught all five of Giants' job threads ("JQ Worker 0x2" to

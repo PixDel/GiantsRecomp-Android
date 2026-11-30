@@ -32,7 +32,7 @@ What is different from the Windows version:
 
 - **Always landscape**, the screen's own size; the game draws its 1280x720 picture by default.
 - **Settings menu** (the touch Menu button, or Back+RB): made for a handheld.
-  - Graphics: **Frame rate** (30 or 60), **3D picture size** (Performance 500x300, Balanced
+  - Graphics: **Frame rate** (30 or 60), **3D picture size** (Performance 480x288, Balanced
     640x384, Sharp 800x480, Original 1000x600, the default), **Native renderer**
     (NativeXRenderer, experimental), **Frame generation**, **Graphics driver**, sharpening,
     texture filtering, glow and **Menu size**. No presets or internal resolution multiples.
