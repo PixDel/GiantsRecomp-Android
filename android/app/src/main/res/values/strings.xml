@@ -29,4 +29,5 @@
     <string name="setup_licenses">Licenses of the included software</string>
     <string name="second_screen_title">Portal: tap a Skylander to put it on</string>
     <string name="second_screen_waiting">Portal: the Skylanders come once the game has started</string>
+    <string name="second_screen_heading">PORTAL</string>
 </resources>

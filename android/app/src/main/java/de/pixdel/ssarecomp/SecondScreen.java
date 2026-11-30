@@ -4,6 +4,7 @@ import android.app.Presentation;
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.Color;
+import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.hardware.display.DisplayManager;
 import android.os.Handler;
@@ -17,23 +18,27 @@ import android.view.ViewGroup;
 import android.view.WindowManager;
 import android.widget.BaseAdapter;
 import android.widget.GridView;
+import android.widget.HorizontalScrollView;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /**
- * The portal on a second screen (the Ayn Thor's lower one): the game's Skylanders as pictures; a tap
- * puts that one on the portal for player 1, as the portal menu's quick swap does, and the one on
- * the portal now is framed. The list and the pictures come from the game (the portal menu's picture
- * cache, skylanders-portal portal_menu.cpp "Second screen"), once it has made them.
+ * The portal on a second screen (the Ayn Thor's lower one), in the portal menu's look: the games as tabs, their
+ * elements as the game's own symbols below, and the Skylanders of that game and element as pictures. A tap puts
+ * one on the portal for player 1, as the portal menu's quick swap does; the one on the portal now is framed, and its
+ * game and element are where the screen starts. The list and pictures come from the game (skylanders-portal
+ * portal_menu.cpp "Second screen").
  *
- * The window never takes the focus (FLAG_NOT_FOCUSABLE): a controller keeps playing the game on the
- * main screen while the second one is tapped. Off with second_screen_portal = false.
+ * The window never takes the focus (FLAG_NOT_FOCUSABLE): a controller keeps playing the game on the main screen
+ * while the second one is tapped. Off with second_screen_portal = false.
  */
 final class SecondScreen {
     private static final String TAG = "GiantsRecomp";
@@ -42,10 +47,20 @@ final class SecondScreen {
     private static native String nativeSecondScreenOnPortal();
     private static native void nativeSwapToFigure(int id, int variant);
     private static native int[] nativeFigurePicture(int id, int variant);
+    private static native int[] nativeArtPicture(String key);
+
+    // The portal menu's colours (skylanders-portal menu_draw.cpp).
+    private static final int BACKGROUND = Color.rgb(8, 12, 34);
+    private static final int PANEL = Color.rgb(24, 32, 70);
+    private static final int PANEL_EDGE = Color.rgb(60, 80, 140);
+    private static final int GOLD = Color.rgb(255, 214, 90);
+    private static final int DIM = Color.rgb(170, 182, 220);
+    private static final String[] ELEMENT_ORDER = {"element:magic", "element:earth", "element:water", "element:fire",
+            "element:tech", "element:undead", "element:life", "element:air", "element:light", "element:dark"};
 
     private static final class Figure {
         int id, variant;
-        String game, name, key;
+        String game, name, element, key;
         Bitmap picture;
     }
 
@@ -54,9 +69,14 @@ final class SecondScreen {
     private final DisplayManager displays;
     private Presentation presentation;
     private final List<Figure> figures = new ArrayList<>();
+    private final List<Figure> shown = new ArrayList<>();
+    private final Map<String, Bitmap> elementPictures = new HashMap<>();
     private final Set<String> onPortal = new HashSet<>();
+    private String game, element;
+    private boolean placedOnce;  // the tabs followed the figure on the portal once
     private Adapter adapter;
     private TextView status;
+    private LinearLayout gameTabs, elementTabs;
     private boolean running;
 
     private final DisplayManager.DisplayListener listener = new DisplayManager.DisplayListener() {
@@ -103,6 +123,14 @@ final class SecondScreen {
                 activity.getResources().getDisplayMetrics());
     }
 
+    private GradientDrawable rounded(int fill, int edge, float radius, int stroke) {
+        GradientDrawable d = new GradientDrawable();
+        d.setCornerRadius(dp(radius));
+        d.setColor(fill);
+        d.setStroke(dp(stroke), edge);
+        return d;
+    }
+
     private void show() {
         if (presentation != null) return;
         Display display = secondDisplay();
@@ -112,26 +140,58 @@ final class SecondScreen {
             presentation.getWindow().addFlags(WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
                     | WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
             presentation.setCancelable(false);
-            LinearLayout root = new LinearLayout(presentation.getContext());
+            Context c = presentation.getContext();
+            LinearLayout root = new LinearLayout(c);
             root.setOrientation(LinearLayout.VERTICAL);
-            root.setBackgroundColor(Color.rgb(10, 16, 40));
-            status = new TextView(presentation.getContext());
-            status.setTextColor(Color.rgb(255, 214, 90));
-            status.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
-            status.setPadding(dp(12), dp(8), dp(12), dp(4));
+            root.setBackgroundColor(BACKGROUND);
+            root.setPadding(dp(10), dp(8), dp(10), dp(8));
+
+            LinearLayout header = new LinearLayout(c);
+            header.setGravity(Gravity.CENTER_VERTICAL);
+            TextView title = new TextView(c);
+            title.setText(activity.getString(R.string.second_screen_heading));
+            title.setTextColor(GOLD);
+            title.setTypeface(Typeface.DEFAULT_BOLD);
+            title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20);
+            header.addView(title);
+            status = new TextView(c);
+            status.setTextColor(DIM);
+            status.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+            status.setGravity(Gravity.END);
             status.setText(activity.getString(R.string.second_screen_waiting));
-            root.addView(status);
-            GridView grid = new GridView(presentation.getContext());
+            header.addView(status, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            root.addView(header);
+
+            HorizontalScrollView gameScroll = new HorizontalScrollView(c);
+            gameScroll.setHorizontalScrollBarEnabled(false);
+            gameTabs = new LinearLayout(c);
+            gameScroll.addView(gameTabs);
+            LinearLayout.LayoutParams gameParams = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            gameParams.topMargin = dp(6);
+            root.addView(gameScroll, gameParams);
+
+            HorizontalScrollView elementScroll = new HorizontalScrollView(c);
+            elementScroll.setHorizontalScrollBarEnabled(false);
+            elementTabs = new LinearLayout(c);
+            elementScroll.addView(elementTabs);
+            LinearLayout.LayoutParams elementParams = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            elementParams.topMargin = dp(6);
+            root.addView(elementScroll, elementParams);
+
+            GridView grid = new GridView(c);
             grid.setNumColumns(GridView.AUTO_FIT);
-            grid.setColumnWidth(dp(96));
+            grid.setColumnWidth(dp(118));
             grid.setStretchMode(GridView.STRETCH_COLUMN_WIDTH);
-            grid.setVerticalSpacing(dp(6));
-            grid.setHorizontalSpacing(dp(6));
-            grid.setPadding(dp(8), dp(4), dp(8), dp(8));
-            adapter = new Adapter(presentation.getContext());
+            grid.setVerticalSpacing(dp(8));
+            grid.setHorizontalSpacing(dp(8));
+            grid.setPadding(dp(8), dp(8), dp(8), dp(8));
+            grid.setBackground(rounded(Color.rgb(14, 20, 50), PANEL_EDGE, 14, 1));
+            adapter = new Adapter(c);
             grid.setAdapter(adapter);
             grid.setOnItemClickListener((parent, view, position, id) -> {
-                Figure f = figures.get(position);
+                Figure f = shown.get(position);
                 Log.i(TAG, "second screen: " + f.name);
                 try {
                     nativeSwapToFigure(f.id, f.variant);
@@ -139,9 +199,14 @@ final class SecondScreen {
                     Log.w(TAG, "second screen: the game isn't loaded yet");
                 }
             });
-            root.addView(grid, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+            LinearLayout.LayoutParams gridParams = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f);
+            gridParams.topMargin = dp(8);
+            root.addView(grid, gridParams);
+
             presentation.setContentView(root);
             presentation.show();
+            if (!figures.isEmpty()) rebuildTabs();
             Log.i(TAG, "second screen: portal on display " + display.getDisplayId() + " (" + display.getName() + ")");
         } catch (RuntimeException e) {
             Log.w(TAG, "second screen: could not show the portal", e);
@@ -158,9 +223,11 @@ final class SecondScreen {
         presentation = null;
         adapter = null;
         status = null;
+        gameTabs = null;
+        elementTabs = null;
     }
 
-    // Every second: the list once the game has its pictures, and what is on the portal now.
+    // Every second: the list once the game has it, the pictures as they come, what is on the portal now.
     private final Runnable poll = new Runnable() {
         @Override public void run() {
             if (!running) return;
@@ -174,6 +241,7 @@ final class SecondScreen {
                 if (!now.equals(onPortal)) {
                     onPortal.clear();
                     onPortal.addAll(now);
+                    followPortal();
                     if (adapter != null) adapter.notifyDataSetChanged();
                 }
             } catch (UnsatisfiedLinkError ignored) {
@@ -188,7 +256,7 @@ final class SecondScreen {
         List<Figure> list = new ArrayList<>();
         for (String line : text.split("\n")) {
             String[] parts = line.split("\t");
-            if (parts.length < 4) continue;
+            if (parts.length < 5) continue;
             Figure f = new Figure();
             try {
                 f.id = Integer.parseInt(parts[0]);
@@ -198,33 +266,134 @@ final class SecondScreen {
             }
             f.game = parts[2];
             f.name = parts[3];
+            f.element = parts[4];
             f.key = f.id + "-" + f.variant;
             list.add(f);
         }
         if (list.isEmpty()) return;
         figures.addAll(list);
+        game = figures.get(0).game;
+        element = null;
         if (status != null) status.setText(activity.getString(R.string.second_screen_title));
-        if (adapter != null) adapter.notifyDataSetChanged();
+        rebuildTabs();
         Log.i(TAG, "second screen: " + list.size() + " Skylanders");
     }
 
-    // The pictures from the game, a few each second until all are there (the game loads them in the background).
-    private void loadPictures() {
-        int asked = 0;
-        boolean changed = false;
+    // The tabs follow the figure on the portal the first time it is known (where the player starts).
+    private void followPortal() {
+        if (placedOnce) return;
         for (Figure f : figures) {
-            if (f.picture != null) continue;
-            if (++asked > 6) break;
-            int[] data = nativeFigurePicture(f.id, f.variant);
-            if (data == null || data.length < 2) continue;
-            int w = data[0], h = data[1];
-            if (w <= 0 || h <= 0 || data.length < 2 + w * h) continue;
-            Bitmap full = Bitmap.createBitmap(data, 2, w, w, h, Bitmap.Config.ARGB_8888);
-            int size = dp(84);
-            f.picture = w > size * 2 ? Bitmap.createScaledBitmap(full, size * 2, size * 2 * h / w, true) : full;
-            changed = true;
+            if (onPortal.contains(f.key)) {
+                placedOnce = true;
+                game = f.game;
+                element = f.element;
+                rebuildTabs();
+                return;
+            }
         }
-        if (changed && adapter != null) adapter.notifyDataSetChanged();
+    }
+
+    private List<String> games() {
+        List<String> out = new ArrayList<>();
+        for (Figure f : figures) if (!out.contains(f.game)) out.add(f.game);
+        return out;
+    }
+
+    private List<String> elements(String inGame) {
+        Set<String> present = new HashSet<>();
+        for (Figure f : figures) if (f.game.equals(inGame)) present.add(f.element);
+        List<String> out = new ArrayList<>();
+        for (String e : ELEMENT_ORDER) if (present.contains(e)) out.add(e);
+        for (String e : present) if (!out.contains(e)) out.add(e);
+        return out;
+    }
+
+    private void rebuildTabs() {
+        if (gameTabs == null || elementTabs == null) return;
+        Context c = gameTabs.getContext();
+        List<String> games = games();
+        if (game == null || !games.contains(game)) game = games.isEmpty() ? null : games.get(0);
+        gameTabs.removeAllViews();
+        if (games.size() > 1) {
+            for (String g : games) {
+                TextView tab = new TextView(c);
+                tab.setText(g);
+                boolean on = g.equals(game);
+                tab.setTextColor(on ? Color.rgb(30, 24, 8) : Color.WHITE);
+                tab.setTypeface(on ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
+                tab.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+                tab.setPadding(dp(16), dp(8), dp(16), dp(8));
+                tab.setBackground(rounded(on ? GOLD : PANEL, on ? GOLD : PANEL_EDGE, 20, 1));
+                tab.setOnClickListener(v -> {
+                    game = g;
+                    element = null;
+                    rebuildTabs();
+                });
+                LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                p.rightMargin = dp(8);
+                gameTabs.addView(tab, p);
+            }
+        }
+        List<String> elements = elements(game);
+        if (element == null || !elements.contains(element)) element = elements.isEmpty() ? null : elements.get(0);
+        elementTabs.removeAllViews();
+        for (String e : elements) {
+            ImageView icon = new ImageView(c);
+            icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            icon.setPadding(dp(6), dp(6), dp(6), dp(6));
+            Bitmap picture = elementPictures.get(e);
+            if (picture != null) icon.setImageBitmap(picture);
+            boolean on = e.equals(element);
+            icon.setBackground(rounded(on ? Color.rgb(70, 60, 20) : PANEL, on ? GOLD : PANEL_EDGE, 30, on ? 3 : 1));
+            icon.setOnClickListener(v -> {
+                element = e;
+                rebuildTabs();
+            });
+            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(dp(58), dp(58));
+            p.rightMargin = dp(8);
+            elementTabs.addView(icon, p);
+        }
+        shown.clear();
+        for (Figure f : figures) {
+            if (f.game.equals(game) && f.element.equals(element)) shown.add(f);
+        }
+        if (adapter != null) adapter.notifyDataSetChanged();
+    }
+
+    private Bitmap toBitmap(int[] data, int maxSize) {
+        if (data == null || data.length < 2) return null;
+        int w = data[0], h = data[1];
+        if (w <= 0 || h <= 0 || data.length < 2 + w * h) return null;
+        Bitmap full = Bitmap.createBitmap(data, 2, w, w, h, Bitmap.Config.ARGB_8888);
+        return w > maxSize ? Bitmap.createScaledBitmap(full, maxSize, Math.max(1, maxSize * h / w), true) : full;
+    }
+
+    // The pictures from the game, the shown ones first, a few each second (the game loads them in the background).
+    private void loadPictures() {
+        boolean changed = false;
+        int asked = 0;
+        for (String e : ELEMENT_ORDER) {
+            if (elementPictures.containsKey(e) || asked >= 4) continue;
+            ++asked;
+            Bitmap b = toBitmap(nativeArtPicture(e), dp(48));
+            if (b != null) {
+                elementPictures.put(e, b);
+                changed = true;
+            }
+        }
+        if (changed) rebuildTabs();
+        List<Figure> order = new ArrayList<>(shown);
+        for (Figure f : figures) if (!order.contains(f)) order.add(f);
+        boolean pictures = false;
+        asked = 0;
+        for (Figure f : order) {
+            if (f.picture != null) continue;
+            if (++asked > 8) break;
+            f.picture = toBitmap(nativeFigurePicture(f.id, f.variant), dp(100) * 2);
+            pictures |= f.picture != null;
+        }
+        if (pictures && adapter != null) adapter.notifyDataSetChanged();
     }
 
     private final class Adapter extends BaseAdapter {
@@ -232,8 +401,8 @@ final class SecondScreen {
 
         Adapter(Context context) { this.context = context; }
 
-        @Override public int getCount() { return figures.size(); }
-        @Override public Object getItem(int position) { return figures.get(position); }
+        @Override public int getCount() { return shown.size(); }
+        @Override public Object getItem(int position) { return shown.get(position); }
         @Override public long getItemId(int position) { return position; }
 
         @Override public View getView(int position, View convert, ViewGroup parent) {
@@ -244,13 +413,13 @@ final class SecondScreen {
                 cell = new LinearLayout(context);
                 cell.setOrientation(LinearLayout.VERTICAL);
                 cell.setGravity(Gravity.CENTER_HORIZONTAL);
-                cell.setPadding(dp(4), dp(4), dp(4), dp(4));
+                cell.setPadding(dp(6), dp(6), dp(6), dp(6));
                 image = new ImageView(context);
                 image.setScaleType(ImageView.ScaleType.FIT_CENTER);
-                cell.addView(image, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(84)));
+                cell.addView(image, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(100)));
                 name = new TextView(context);
                 name.setTextColor(Color.WHITE);
-                name.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+                name.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
                 name.setGravity(Gravity.CENTER);
                 name.setMaxLines(2);
                 cell.addView(name);
@@ -258,15 +427,12 @@ final class SecondScreen {
                 image = (ImageView) cell.getChildAt(0);
                 name = (TextView) cell.getChildAt(1);
             }
-            Figure f = figures.get(position);
+            Figure f = shown.get(position);
             image.setImageBitmap(f.picture);
             name.setText(f.name);
-            GradientDrawable frame = new GradientDrawable();
-            frame.setCornerRadius(dp(10));
             boolean on = onPortal.contains(f.key);
-            frame.setColor(on ? Color.rgb(70, 60, 20) : Color.rgb(24, 32, 70));
-            frame.setStroke(dp(on ? 3 : 1), on ? Color.rgb(255, 214, 90) : Color.rgb(60, 80, 140));
-            cell.setBackground(frame);
+            cell.setBackground(rounded(on ? Color.rgb(70, 60, 20) : PANEL, on ? GOLD : PANEL_EDGE, 12, on ? 3 : 1));
+            name.setTextColor(on ? GOLD : Color.WHITE);
             return cell;
         }
     }
