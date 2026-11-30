@@ -27,4 +27,6 @@
     <string name="setup_dll_done">Lossless.dll copied. Switch frame generation on in the game: Menu → Grafik → Frame Generation (very experimental).</string>
     <string name="shortcut_setup">Game files</string>
     <string name="setup_licenses">Licenses of the included software</string>
+    <string name="second_screen_title">Portal: tap a Skylander to put it on</string>
+    <string name="second_screen_waiting">Portal: the Skylanders come once the game has started</string>
 </resources>

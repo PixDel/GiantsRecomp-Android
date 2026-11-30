@@ -29,12 +29,43 @@ public class SSAActivity extends SDLActivity {
     protected void onCreate(android.os.Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         preferDisplayRate(displayRate());
+        if (secondScreenWanted()) secondScreen = new SecondScreen(this);
         // The on-screen controls, drawn by Android over the game's surface (TouchOverlayView).
         if (mLayout != null) {
             mLayout.addView(new TouchOverlayView(this), new android.view.ViewGroup.LayoutParams(
                     android.view.ViewGroup.LayoutParams.MATCH_PARENT,
                     android.view.ViewGroup.LayoutParams.MATCH_PARENT));
         }
+    }
+
+    // The portal on a second screen (the Ayn Thor's lower one), SecondScreen.java.
+    private SecondScreen secondScreen;
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (secondScreen != null) secondScreen.start();
+    }
+
+    @Override
+    protected void onPause() {
+        if (secondScreen != null) secondScreen.stop();
+        super.onPause();
+    }
+
+    /** second_screen_portal = false in giantsrecomp.toml (or the test arguments) turns it off. */
+    private boolean secondScreenWanted() {
+        java.util.regex.Pattern off = java.util.regex.Pattern.compile("second_screen_portal[ \\t]*=[ \\t]*false");
+        String extra = getIntent() != null ? getIntent().getStringExtra("args") : null;
+        if (extra != null && off.matcher(extra.replace("--", "")).find()) return false;
+        File toml = new File(getExternalFilesDir(null), "giantsrecomp.toml");
+        try (java.io.BufferedReader r = new java.io.BufferedReader(new java.io.FileReader(toml))) {
+            for (String line; (line = r.readLine()) != null; ) {
+                if (off.matcher(line).find()) return false;
+            }
+        } catch (java.io.IOException ignored) {
+        }
+        return true;
     }
 
     /**

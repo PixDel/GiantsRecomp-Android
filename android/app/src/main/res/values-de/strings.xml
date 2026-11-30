@@ -26,4 +26,6 @@
     <string name="setup_dll_done">Lossless.dll kopiert. Frame Generation im Spiel einschalten: Menü → Grafik → Frame Generation (sehr experimentell).</string>
     <string name="shortcut_setup">Spieldateien</string>
     <string name="setup_licenses">Lizenzen der enthaltenen Software</string>
+    <string name="second_screen_title">Portal: Tippe auf einen Skylander, um ihn aufzustellen</string>
+    <string name="second_screen_waiting">Portal: Die Skylander erscheinen, sobald das Spiel gestartet ist</string>
 </resources>

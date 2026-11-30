@@ -705,6 +705,19 @@ SettingsPage ControlsPage() {
        "Wie gro\xC3\x9F die Bildschirm-Tasten und der Stick sind.",
        // Up to 1.2: at 1.4 Y and RB overlap on a 16:10 tablet.
        {{"0.8", "Small", "Klein"}, {"1", "Medium", "Mittel"}, {"1.2", "Large", "Gro\xC3\x9F"}}});
+  // Devices with a second screen (the Ayn Thor): the portal there (SecondScreen.java).
+  Setting second_screen{"second_screen_portal", "Portal on the second screen", "Portal auf dem zweiten Bildschirm",
+                        "For devices with two screens (Ayn Thor): the Skylanders on the second screen. A tap "
+                        "puts one on the portal for player 1, also in the middle of a level.\n"
+                        "\n"
+                        "Your figures keep their progress: each one's newest file is used.",
+                        "F\xC3\xBCr Ger\xC3\xA4te mit zwei Bildschirmen (Ayn Thor): die Skylander auf dem "
+                        "zweiten Bildschirm. Ein Tipp stellt einen f\xC3\xBCr Spieler 1 aufs Portal, auch "
+                        "mitten im Level.\n"
+                        "\n"
+                        "Deine Figuren behalten ihren Fortschritt: Es wird jeweils die neueste Datei benutzt."};
+  second_screen.restart = true;
+  page.settings.push_back(second_screen);
 #endif
   // PlayStation or Nintendo button prompts where the game's prompt textures are known (skylanders-portal
   // button_prompts.h); nothing for a game without.
