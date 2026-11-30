@@ -29,4 +29,7 @@
     <string name="second_screen_title">Portal: Tippe auf einen Skylander, um ihn aufzustellen</string>
     <string name="second_screen_waiting">Portal: Die Skylander erscheinen, sobald das Spiel gestartet ist</string>
     <string name="second_screen_heading">PORTAL</string>
+    <string name="second_screen_combine">Kombinieren</string>
+    <string name="second_screen_combine_top">Oberteil wählen</string>
+    <string name="second_screen_combine_bottom">Oberteil %1$s: Unterteil wählen</string>
 </resources>

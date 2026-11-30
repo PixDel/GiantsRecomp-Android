@@ -73,6 +73,17 @@ Size ConfiguredSize() {
   if (!text.empty() && std::sscanf(text.c_str(), "%ux%u", &w, &h) == 2 && w >= 320 && h >= 240 && w <= 7680 &&
       h <= 4320) {
     size = {w, h};
+    // A scene smaller than the game's in whole EDRAM tiles (80 pixels wide, 16 high at 2x MSAA), its
+    // shape kept: 500x300 drew black bars along the ground and around the rocks (the pass after the
+    // scene, Ayn Thor and PC, 2026-11-30); 640x384 and 800x480 were right. 500x300 becomes 480x288.
+    if (w < kGameWidth && h < kGameHeight) {
+      const uint32_t tw = std::max(4u, (w + 40) / 80) * 80;
+      const uint32_t th = std::max(1u, (tw * h / w + 8) / 16) * 16;
+      if (tw != w || th != h) {
+        REXLOG_INFO("Scene size: {}x{} in whole EDRAM tiles: {}x{}", w, h, tw, th);
+        size = {tw, th};
+      }
+    }
     if (size.width == kScreenWidth && size.height == kScreenHeight) {
       size = {kScreenWidth - kScreenSizeStep, kScreenHeight - kScreenSizeStep};
     }

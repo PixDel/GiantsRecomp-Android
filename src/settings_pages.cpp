@@ -154,18 +154,18 @@ SettingsPage GraphicsPage() {
   scene.de = "Gr\xC3\xB6\xC3\x9F" "e des 3D-Bilds";
   scene.help_en =
       "The size the 3D scene is drawn at. Smaller is softer but much faster.\n"
-      "Performance: 500x300, half the console's.\n"
+      "Performance: 480x288, half the console's.\n"
       "Balanced: 640x384.\n"
       "Sharp: 800x480.\n"
       "Original: 1000x600 as on the Xbox 360.";
   scene.help_de =
       "In welcher Gr\xC3\xB6\xC3\x9F" "e die 3D-Szene gezeichnet wird. Kleiner ist weicher, aber "
       "viel schneller.\n"
-      "Leistung: 500x300, die halbe der Konsole.\n"
+      "Leistung: 480x288, die halbe der Konsole.\n"
       "Ausgewogen: 640x384.\n"
       "Scharf: 800x480.\n"
       "Original: 1000x600 wie auf der Xbox 360.";
-  scene.options = {{"500x300", "Performance (500x300)", "Leistung (500x300)"},
+  scene.options = {{"480x288", "Performance (480x288)", "Leistung (480x288)"},
                    {"640x384", "Balanced (640x384)", "Ausgewogen (640x384)"},
                    {"800x480", "Sharp (800x480)", "Scharf (800x480)"},
                    {"", "Original (1000x600)", "Original (1000x600)"}};

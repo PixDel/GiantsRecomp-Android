@@ -45,7 +45,7 @@ final class SecondScreen {
 
     private static native String nativeSecondScreenFigures();
     private static native String nativeSecondScreenOnPortal();
-    private static native void nativeSwapToFigure(int id, int variant);
+    private static native void nativeSwapToFigures(int[] figures);
     private static native int[] nativeFigurePicture(int id, int variant);
     private static native int[] nativeArtPicture(String key);
 
@@ -60,6 +60,7 @@ final class SecondScreen {
 
     private static final class Figure {
         int id, variant;
+        int bottomId = -1, bottomVariant;  // a swapper's own bottom half
         String game, name, element, key;
         Bitmap picture;
     }
@@ -78,6 +79,10 @@ final class SecondScreen {
     private TextView status;
     private LinearLayout gameTabs, elementTabs;
     private boolean running;
+    // Swappers: "combine" picks a top first (combineTop), then another swapper's bottom.
+    private boolean combine;
+    private Figure combineTop;
+    private TextView combineButton;
 
     private final DisplayManager.DisplayListener listener = new DisplayManager.DisplayListener() {
         @Override public void onDisplayAdded(int id) { if (running) show(); }
@@ -160,6 +165,20 @@ final class SecondScreen {
             status.setGravity(Gravity.END);
             status.setText(activity.getString(R.string.second_screen_waiting));
             header.addView(status, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            combineButton = new TextView(c);
+            combineButton.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+            combineButton.setPadding(dp(12), dp(6), dp(12), dp(6));
+            combineButton.setOnClickListener(v -> {
+                combine = !combine;
+                combineTop = null;
+                updateCombine();
+                if (adapter != null) adapter.notifyDataSetChanged();
+            });
+            LinearLayout.LayoutParams combineParams = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            combineParams.leftMargin = dp(8);
+            header.addView(combineButton, combineParams);
+            updateCombine();
             root.addView(header);
 
             HorizontalScrollView gameScroll = new HorizontalScrollView(c);
@@ -191,13 +210,7 @@ final class SecondScreen {
             adapter = new Adapter(c);
             grid.setAdapter(adapter);
             grid.setOnItemClickListener((parent, view, position, id) -> {
-                Figure f = shown.get(position);
-                Log.i(TAG, "second screen: " + f.name);
-                try {
-                    nativeSwapToFigure(f.id, f.variant);
-                } catch (UnsatisfiedLinkError e) {
-                    Log.w(TAG, "second screen: the game isn't loaded yet");
-                }
+                tapped(shown.get(position));
             });
             LinearLayout.LayoutParams gridParams = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f);
@@ -214,6 +227,46 @@ final class SecondScreen {
         }
     }
 
+    private void tapped(Figure f) {
+        int[] put;
+        if (combine && f.bottomId >= 0) {
+            if (combineTop == null) {
+                combineTop = f;  // the top; the bottom comes with the next tap
+                updateCombine();
+                if (adapter != null) adapter.notifyDataSetChanged();
+                return;
+            }
+            put = new int[] {combineTop.id, combineTop.variant, f.bottomId, f.bottomVariant};
+            Log.i(TAG, "second screen: " + combineTop.name + " top, " + f.name + " bottom");
+            combineTop = null;
+            updateCombine();
+        } else if (f.bottomId >= 0) {
+            put = new int[] {f.id, f.variant, f.bottomId, f.bottomVariant};
+            Log.i(TAG, "second screen: " + f.name);
+        } else {
+            put = new int[] {f.id, f.variant};
+            Log.i(TAG, "second screen: " + f.name);
+        }
+        try {
+            nativeSwapToFigures(put);
+        } catch (UnsatisfiedLinkError e) {
+            Log.w(TAG, "second screen: the game isn't loaded yet");
+        }
+        if (adapter != null) adapter.notifyDataSetChanged();
+    }
+
+    private void updateCombine() {
+        if (combineButton == null) return;
+        boolean any = false;
+        for (Figure f : figures) any |= f.bottomId >= 0;
+        combineButton.setVisibility(any ? View.VISIBLE : View.GONE);
+        combineButton.setText(!combine ? activity.getString(R.string.second_screen_combine)
+                : combineTop == null ? activity.getString(R.string.second_screen_combine_top)
+                : activity.getString(R.string.second_screen_combine_bottom, combineTop.name));
+        combineButton.setTextColor(combine ? Color.rgb(30, 24, 8) : Color.WHITE);
+        combineButton.setBackground(rounded(combine ? GOLD : PANEL, combine ? GOLD : PANEL_EDGE, 18, 1));
+    }
+
     private void dismiss() {
         if (presentation == null) return;
         try {
@@ -225,6 +278,7 @@ final class SecondScreen {
         status = null;
         gameTabs = null;
         elementTabs = null;
+        combineButton = null;
     }
 
     // Every second: the list once the game has it, the pictures as they come, what is on the portal now.
@@ -255,7 +309,7 @@ final class SecondScreen {
         String text = nativeSecondScreenFigures();
         List<Figure> list = new ArrayList<>();
         for (String line : text.split("\n")) {
-            String[] parts = line.split("\t");
+            String[] parts = line.split("\t", -1);
             if (parts.length < 5) continue;
             Figure f = new Figure();
             try {
@@ -267,6 +321,14 @@ final class SecondScreen {
             f.game = parts[2];
             f.name = parts[3];
             f.element = parts[4];
+            if (parts.length >= 6 && parts[5].contains(":")) {
+                try {
+                    String[] b = parts[5].split(":");
+                    f.bottomId = Integer.parseInt(b[0]);
+                    f.bottomVariant = Integer.parseInt(b[1]);
+                } catch (NumberFormatException ignored) {
+                }
+            }
             f.key = f.id + "-" + f.variant;
             list.add(f);
         }
@@ -276,6 +338,7 @@ final class SecondScreen {
         element = null;
         if (status != null) status.setText(activity.getString(R.string.second_screen_title));
         rebuildTabs();
+        updateCombine();
         Log.i(TAG, "second screen: " + list.size() + " Skylanders");
     }
 
@@ -430,7 +493,7 @@ final class SecondScreen {
             Figure f = shown.get(position);
             image.setImageBitmap(f.picture);
             name.setText(f.name);
-            boolean on = onPortal.contains(f.key);
+            boolean on = onPortal.contains(f.key) || f == combineTop;
             cell.setBackground(rounded(on ? Color.rgb(70, 60, 20) : PANEL, on ? GOLD : PANEL_EDGE, 12, on ? 3 : 1));
             name.setTextColor(on ? GOLD : Color.WHITE);
             return cell;
