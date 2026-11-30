@@ -32,4 +32,5 @@
     <string name="second_screen_combine">Kombinieren</string>
     <string name="second_screen_combine_top">Oberteil wählen</string>
     <string name="second_screen_combine_bottom">Oberteil %1$s: Unterteil wählen</string>
+    <string name="second_screen_traps">Fallen</string>
 </resources>

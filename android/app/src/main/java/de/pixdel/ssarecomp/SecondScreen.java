@@ -381,7 +381,7 @@ final class SecondScreen {
         if (games.size() > 1) {
             for (String g : games) {
                 TextView tab = new TextView(c);
-                tab.setText(g);
+                tab.setText(g.equals("Traps") ? activity.getString(R.string.second_screen_traps) : g);
                 boolean on = g.equals(game);
                 tab.setTextColor(on ? Color.rgb(30, 24, 8) : Color.WHITE);
                 tab.setTypeface(on ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
