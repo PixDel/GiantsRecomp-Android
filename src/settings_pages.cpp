@@ -304,6 +304,29 @@ SettingsPage GraphicsPage() {
        "Kostet etwa 1 % Bildrate.",
        {{"0", "Off", "Aus"}, {"3", "4x", "4x"}, {"4", "8x", "8x"}, {"5", "16x", "16x"}}});
 #if !REX_PLATFORM_ANDROID
+  // Texture sharpness (NativeXRenderer D165): with the native renderer only.
+  if (rex::cvar::GetFlagInfo("native_x_renderer_texture_lod_bias")) {
+    Setting sharpness{"native_x_renderer_texture_lod_bias", "Texture sharpness", "Textursch\xC3\xA4rfe",
+                      "How sharp textures stay into the distance (native renderer).\n"
+                      "As in the game: the console's choice.\n"
+                      "Sharper: floors and walls stay sharp further back.\n"
+                      "Very sharp: sharper still; grass far away can look grainy and shimmer.\n"
+                      "\n"
+                      "Costs nothing. Takes effect when the game starts again.",
+                      "Wie scharf Texturen in die Ferne bleiben (nativer Renderer).\n"
+                      "Wie im Spiel: die Wahl der Konsole.\n"
+                      "Sch\xC3\xA4rfer: B\xC3\xB6" "den und W\xC3\xA4nde bleiben weiter hinten scharf.\n"
+                      "Sehr scharf: noch sch\xC3\xA4rfer; Gras in der Ferne kann k\xC3\xB6rnig wirken und flimmern.\n"
+                      "\n"
+                      "Kostet nichts. Wirkt beim n\xC3\xA4" "chsten Spielstart.",
+                      {{"0", "As in the game", "Wie im Spiel"}, {"-0.5", "Sharper", "Sch\xC3\xA4rfer"},
+                       {"-1", "Very sharp", "Sehr scharf"}}};
+    sharpness.enabled_by = "native_x_renderer";
+    sharpness.restart = true;
+    page.settings.push_back(sharpness);
+  }
+#endif
+#if !REX_PLATFORM_ANDROID
   // Not on Android: the texture pack's folder is a PC one.
   page.settings.push_back(skylanders::HdTexturesSetting());  // the pack's on / off (all six games)
 #endif
