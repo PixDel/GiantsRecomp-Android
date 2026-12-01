@@ -1,7 +1,8 @@
 # AI-upscaled textures (PC)
 
 A private HD texture pack made from the game's own textures with Real-ESRGAN. The game loads it through the
-SDK's texture replacement on the D3D12 (Xenos) path: Graphics > HD textures, or `texture_replace_dir`.
+SDK's texture replacement (D3D12 path) or the native renderer's (D164): Graphics > HD textures, or
+`texture_replace_dir`.
 Packs are made from your own copy of the game: **never commit or share them** (they are derived from the
 game's textures).
 
@@ -39,4 +40,6 @@ Put them in `<work>/tools/` next to `upscale.py`:
   worth a look for the painted textures.
 - The upscaler invents fine detail (rock and sand get grain the original never had); look at the result in
   the game before adding more levels.
-- Only the D3D12 path loads replacements; the native renderer doesn't yet.
+- Both renderers load the pack: the D3D12 path (texture_replace_dir) and the native renderer (NativeXRenderer
+  D164, the same file names; `native_x_renderer_texture_replace_dir`, or texture_replace_dir). Native
+  renderer at 2560x1440: 4.54 ms GPU per frame with the pack, 4.45 without.
