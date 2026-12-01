@@ -122,7 +122,9 @@ class GiantsrecompApp : public rex::ReXApp {
     // The console's 1000x600 scene (the larger one needs D3D12's 4096-tile EDRAM; the menu's
     // smaller sizes are for the frame rate), and larger menus for a 6" screen (the owner's wish,
     // 2026-11-29). Before the EDRAM default below, which reads scene_size.
-    SetDefaultIfUnset("scene_size", "");
+    // The 3D size a new install starts with: the largest that keeps 60 FPS on the Ayn Thor with the native renderer
+    // (2026-12-01; Giants: Original 1000x600 53.6, 800x480 60.1 FPS). The menu changes it; a size already chosen stays.
+    SetDefaultIfUnset("scene_size", "800x480");
     // A size the menu doesn't offer (an older build's 500x300, still in the owner's settings file) becomes the
     // nearest one it does: the menu showed no choice for it, and the size seemed stuck (2026-11-30).
     {
