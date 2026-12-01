@@ -1,0 +1,80 @@
+# Giants: title -> new game (Story, slot 1, difficulty) -> intro (A) -> Trigger Happy on the portal -> chapter 1.
+# Needs --skip_intro=true --skip_opening_movie=true --portal_mode=software. FIGURE_DUMP = a figure dump path.
+wait 45
+tap a
+wait 5
+tap a
+wait 5
+tap a
+wait 5
+tap a
+wait 5
+tap a
+wait 5
+tap a
+wait 4
+tap a
+wait 4
+tap a
+wait 4
+tap a
+wait 4
+tap a
+wait 4
+tap a
+wait 4
+place 0 FIGURE_DUMP
+tap a
+wait 4
+tap a
+wait 4
+tap a
+wait 4
+tap a
+wait 4
+tap a
+wait 4
+tap a
+wait 4
+tap a
+wait 4
+tap a
+wait 4
+tap a
+wait 3
+tap a
+wait 3
+tap a
+wait 3
+tap a
+wait 3
+tap a
+wait 3
+tap a
+wait 3
+tap a
+wait 3
+tap a
+wait 3
+wait 6
+wait 4
+stick 1 0 8000
+stick 0 -1 8000
+stick -1 0 8000
+stick 0 1 8000
+stick 1 1 6000
+stick -1 -1 6000
+stick 1 0 8000
+stick 0 -1 8000
+stick -1 0 8000
+stick 0 1 8000
+stick 1 1 6000
+stick -1 -1 6000
+stick 1 0 8000
+stick 0 -1 8000
+stick -1 0 8000
+stick 0 1 8000
+stick 1 1 6000
+stick -1 -1 6000
+wait 5
+quit
