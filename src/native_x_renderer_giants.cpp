@@ -28,6 +28,12 @@ NATIVE_X_RENDERER_HOOK(823D53C0, SetRenderTarget)
 NATIVE_X_RENDERER_HOOK(823D5750, SetDepthStencilSurface)
 NATIVE_X_RENDERER_HOOK(823DE5B8, ClearF)
 NATIVE_X_RENDERER_HOOK(823DA640, Present)
+// The draw calls, for "HUD off" (hooks/hud_toggle_hook.cpp, NativeXRenderer D163): DrawVertices and
+// DrawIndexedVertices, found as SSA's (sub_8229AD58, sub_8229B170): the XDK library's functions that write a
+// DRAW_INDX packet (lis -16381 / ori 8705), the same three in the same order as in SSA's library (BeginVertices,
+// DrawVertices, DrawIndexedVertices).
+NATIVE_X_RENDERER_HOOK(823E03E0, DrawVertices)
+NATIVE_X_RENDERER_HOOK(823E07F8, DrawIndexedVertices)
 
 // SetSurfaces 0x823D5A28 (no match in Spyro's Adventure): the engine binds its render targets and depth at once,
 // from a list {depth, RT0, RT1, RT2, RT3} (stw r28,12832 / r4,12816 / r7,12820 / r5,12824 / r30,12828). The calls
@@ -88,6 +94,9 @@ const native_x_renderer::Profile& NativeXRendererProfile() {
     p.xdk_version = "unknown (Spyro's Adventure's 2.0.20500 layout, device fields from +12100 on shifted by 128)";
     p.output_width = 1280;
     p.output_height = 720;
+    // src/hooks/ultrawide_hook.cpp widens (or for 16:10 heightens) the cameras to the window's aspect (ultrawide_fov):
+    // the renderer may fill that output instead of drawing the 16:9 picture between bars (native_x_renderer_fill_screen).
+    p.widens_cameras = true;
     native_x_renderer::DeviceLayout& d = p.device;
     // The draw's flush (DrawIndexedVertices 0x823E07F8, SSA 0x8229B170: 95 %) writes the same dirty words.
     d.vs_constants_dirty = 0;
