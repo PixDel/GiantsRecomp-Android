@@ -199,17 +199,17 @@ SettingsPage GraphicsPage() {
   // Lossless.dll in the app's files folder.
   Setting frame_gen;
   frame_gen.cvar = "frame_generation";
-  frame_gen.en = "Frame generation (very experimental)";
-  frame_gen.de = "Frame Generation (sehr experimentell)";
+  frame_gen.en = "Frame generation (experimental)";
+  frame_gen.de = "Frame Generation (experimentell)";
   frame_gen.help_en =
-      "VERY EXPERIMENTAL, hardly tested.\n"
+      "Experimental. Sets the frame rate to 30, which it needs; works with both renderers.\n"
       "Lossless Scaling Frame Generation: a computed frame between every two real ones, so 30 "
       "FPS look like 60. Costs some GPU time and adds a little input delay.\n"
       "\n"
       "Needs Lossless.dll from your own Lossless Scaling (Steam), imported on the app's setup "
       "screen (long press on the app icon -> Game files).";
   frame_gen.help_de =
-      "SEHR EXPERIMENTELL, kaum getestet.\n"
+      "Experimentell. Stellt die Bildrate auf 30, die es braucht; geht mit beiden Renderern.\n"
       "Lossless Scaling Frame Generation: ein berechnetes Bild zwischen je zwei echten, so wirken "
       "30 FPS wie 60. Kostet etwas Grafikleistung und ein wenig Eingabeverz" "\xC3\xB6" "gerung.\n"
       "\n"

@@ -138,6 +138,14 @@ class GiantsrecompApp : public rex::ReXApp {
       }
     }
     SetDefaultIfUnset("menu_scale", "1.15");
+    // Frame generation (Lossless Scaling, Menu > Graphics): one computed frame between two real ones, presented a
+    // refresh apart, so it needs the game at half the display's 60 Hz: with it on, the 30 FPS cap. Its motion
+    // estimation at half resolution (Ayn Thor, 2026-12-01: Trap Team 26-29 instead of 24-26 real FPS at 1.0; the
+    // native renderer runs it too, NativeXRenderer D161).
+    SetDefaultIfUnset("frame_generation_flow_scale", "0.5");
+    if (std::atoi(rex::cvar::GetFlagByName("frame_generation").c_str()) >= 2) {
+      rex::cvar::SetFlagByName("frame_rate_limit", "30");
+    }
     // The fastest core for the game's main thread (the one that swaps): here "Main XThread". The SDK's default
     // ("JQ Worker 0", Spyro's Adventure's main thread) caught all five of Giants' job threads ("JQ Worker 0x2" to
     // "0x20") on that one core (the Ayn Thor's log, 2026-11-30); they go to the big cores ("JQ Worker").
