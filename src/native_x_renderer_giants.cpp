@@ -101,6 +101,14 @@ const native_x_renderer::Profile& NativeXRendererProfile() {
     static const uint64_t kSceneComposite[] = {0xDB0CFCBAA4D9CFD7ull};
     p.scene_composite_pixel_shaders = kSceneComposite;
     p.scene_composite_pixel_shader_count = uint32_t(std::size(kSceneComposite));
+    // DLSS / FSR 3.1 (NXR D171): the main 3D view is the 1000x600 scene. Every resolve goes through the same functions
+    // (returning to 0x822FA180 < 0x822F98C4 < 0x822FA9CC); the scene's copy after its opaque pass (forward, depth
+    // writing) is the one from 0x821A107C further up the stack (with the depth's copy before it).
+    p.view_width = 1000;
+    p.view_height = 600;
+    p.upscale_resolve_caller = 0x822FA180;
+    p.upscale_resolve_outer_caller = 0x822F98C4;
+    p.upscale_resolve_stack_caller = 0x821A107C;
     native_x_renderer::DeviceLayout& d = p.device;
     // The draw's flush (DrawIndexedVertices 0x823E07F8, SSA 0x8229B170: 95 %) writes the same dirty words.
     d.vs_constants_dirty = 0;
