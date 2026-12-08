@@ -20,29 +20,38 @@ nothing of it comes with this project.
 
 > Unofficial fan project. Not affiliated with or endorsed by Activision or Toys for Bob.
 
-## Android port (this fork, experimental)
+## Android: played through Core of Light (this fork)
 
-This fork (branch `android`) builds tsapZ's GiantsRecomp for Android, the same way as
-[SSARecomp-Android](https://github.com/PixDel/SSARecomp-Android) does Spyro's Adventure: the app
-`de.pixdel.giantsrecomp`, Vulkan with the bundled Turnip driver, touch controls, the virtual portal
-menu. Tested so far on the Ayn Thor (Snapdragon 8 Gen 2): the intro and title screen run with the
-emulated and the native renderer. Not released yet.
+This fork (branch `android`) is PixDel's Android port of tsapZ's GiantsRecomp. On Android the game is
+played **only through [Core of Light for Android](https://github.com/PixDel/SkylandersCoreOfLight-Android)**;
+there is no APK of its own:
+
+1. Install the Core of Light APK from
+   [its releases](https://github.com/PixDel/SkylandersCoreOfLight-Android/releases) and choose its
+   install folder (the microSD card usually has the most room).
+2. Tap **Giants** and choose your own Xbox 360 disc (ISO or unpacked folder,
+   [which one](#which-disc)).
+3. Core of Light downloads this game's package from this repository's [Releases](../../releases)
+   (`GiantsRecomp-<version>-android-arm64.zip`: the recompiled game for ARM64, no game data), installs it
+   and sets up your disc. Removing the game later keeps your Skylanders, and the saves if you like.
+
+**Experimental:** tested on the AYN Thor (Snapdragon 8 Gen 2, Adreno 740) only. Problems of the
+Android version belong in this repository's issues, not tsapZ's.
 
 What is different from the Windows version:
 
 - **Always landscape**, the screen's own size; the game draws its 1280x720 picture by default.
-- **Settings menu** (the touch Menu button, or Back+RB): made for a handheld.
-  - Graphics: **Frame rate** (30 or 60), **3D picture size** (Performance 480x288, Balanced
-    640x384, Sharp 800x480, Original 1000x600, the default), **Native renderer**
-    (NativeXRenderer, experimental), **Frame generation**, **Graphics driver**, sharpening,
-    texture filtering, glow and **Menu size**. No presets or internal resolution multiples.
-  - **Menu size** (Normal, Large, Very large): the menus and their text, *Large* by default.
-  - Left out: window size and fullscreen, monitor, VSync, render path, graphics card, graphics
-    interface, HD textures, FXAA, mods, Discord, keyboard and mouse, *All settings*.
-  - Portal: the virtual menu or none (no USB portal on Android yet). Controls: the on-screen
-    controls.
-  - Game: *Quit the game* closes the app, *Restart the game* starts it again. Both ask first.
-- **Sound** decoded as on PC (no NEON in FFmpeg's XMA path) at 48 kHz, paused in the background.
+- **Settings menu** (the touch Menu button, or Back+RB): made for a handheld. Graphics: **Frame
+  rate** (30 or 60), **3D picture size**, **Native renderer** (NativeXRenderer, experimental),
+  **Frame generation**, **Graphics driver**, sharpening, texture filtering, glow and **Menu size**.
+  Left out: window size and fullscreen, monitor, VSync, render path, graphics card, HD textures,
+  FXAA, mods, Discord, keyboard and mouse.
+- **Portal**: the virtual portal menu (no USB portal on Android yet); on a two-screen device such as
+  the Thor, Core of Light shows it on the second screen.
+
+**Building the package:** the native build as in
+[SSARecomp-Android's docs/android.md](https://github.com/PixDel/SSARecomp-Android/blob/android/docs/android.md),
+then `tools/android/build.ps1 -Version <x.y.z>` writes `dist/GiantsRecomp-<x.y.z>-android-arm64.zip`.
 
 ## Questions people ask
 
@@ -56,7 +65,7 @@ What is different from the Windows version:
 
 **Is this an emulator?** No. The game's code is recompiled into a Windows program, so it runs natively: higher resolutions, 60 FPS and more, a settings menu, the portal menu. Emulators like Dolphin or Xenia run the original game instead; both are fine ways to play.
 
-**Does it run on Linux, Steam Deck, Mac or Android handhelds?** It's made for Windows (64-bit) and tested there most. Linux x86-64 gets its own tarball with each release; ARM64 Linux (a Steam Frame, for example) builds from source and is less tested. Wine / Proton may work but isn't tested much; Mac and Android aren't supported.
+**Does it run on Linux, Steam Deck, Mac or Android handhelds?** It's made for Windows (64-bit) and tested there most. Linux x86-64 gets its own tarball with each release; ARM64 Linux (a Steam Frame, for example) builds from source and is less tested. Wine / Proton may work but isn't tested much; Mac isn't supported. Android: through Core of Light for Android, see [above](#android-played-through-core-of-light-this-fork).
 
 **Is it safe?** All of the source is here on GitHub. The setup isn't signed, so Windows may warn before it runs ([what to click](#getting-started)).
 

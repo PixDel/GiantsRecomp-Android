@@ -1,12 +1,18 @@
 <#
 .SYNOPSIS
-Builds the Android APK: copies the native libraries of the CMake build (out/build/android-arm64)
-into android/app/src/main/jniLibs/arm64-v8a, adds the Turnip driver the app falls back to
+Builds the game's package for Core of Light for Android, which is how the game is played on Android
+(https://github.com/PixDel/SkylandersCoreOfLight-Android): copies the native libraries of the CMake
+build (out/build/android-arm64) into android/app/src/main/jniLibs/arm64-v8a and writes
+dist/<Repo>-<Version>-android-arm64.zip, the asset of this repository's releases that Core of Light
+downloads and installs.
+
+For developers only, -Apk builds the old stand-alone APK instead: it adds the Turnip driver
 (libvulkan_turnip.so) and runs Gradle's assembleDebug, or assembleRelease with -Release (signed
 with the key named in C:/dev/keys/ssarecomp-release.properties, see android/app/build.gradle).
 
 .USAGE
-    tools\android\build.ps1 [-Ndk <path>] [-Release] [-Install]
+    tools\android\build.ps1 -Version <x.y.z>
+    tools\android\build.ps1 -Apk [-Release] [-Install]
 Build the native side first (see docs/android.md). -Install also installs the APK with adb.
 #>
 param(
@@ -16,6 +22,8 @@ param(
     [string]$JavaHome = "",
     [string]$RenderDocLayer = "C:\dev\tools\rdlayer\lib\arm64-v8a\libVkLayer_GLES_RenderDoc.so",
     [string]$Driver = "C:\dev\tools\turnip\T30\vulkan.purple.so",
+    [string]$Version = "0.0.0-dev",
+    [switch]$Apk,
     [switch]$RenderDoc,
     [switch]$Release,
     [switch]$Install
@@ -46,6 +54,35 @@ if ($RenderDoc) {
 
 # Release builds would be stripped by Gradle; debug keeps symbols for tombstones.
 Get-ChildItem $JniDir -Filter *.so | ForEach-Object { "{0,-32} {1,8:N1} MB" -f $_.Name, ($_.Length / 1MB) }
+
+if (-not $Apk) {
+    # The game package Core of Light for Android installs (its releases' <Repo>-<version>-android-arm64.zip): the
+    # libraries without Turnip (Core of Light brings it once), the version, and the settings pages from the PC build
+    # when there is one (Core of Light asks the game itself on the device too).
+    $Repo = (Split-Path $Root -Leaf) -replace '-Android$', ''
+    $Dist = Join-Path $Root "dist"
+    New-Item -ItemType Directory -Force $Dist | Out-Null
+    $Zip = Join-Path $Dist "$Repo-$Version-android-arm64.zip"
+    if (Test-Path $Zip) { Remove-Item $Zip -Force }
+    $Stage = Join-Path $env:TEMP "$Repo-package"
+    if (Test-Path $Stage) { Remove-Item $Stage -Recurse -Force }
+    New-Item -ItemType Directory -Force $Stage | Out-Null
+    Get-ChildItem $JniDir -Filter *.so | Where-Object Name -ne 'libvulkan_turnip.so' | Copy-Item -Destination $Stage
+    [System.IO.File]::WriteAllText((Join-Path $Stage "version.txt"), "$Version`n")
+    $PcExe = Get-ChildItem (Join-Path $Root "out\build\win-amd64-release") -Filter '*recompiled.exe' -ErrorAction SilentlyContinue |
+             Select-Object -First 1
+    if ($PcExe) {
+        $Schema = Join-Path $Stage "settings_schema.json"
+        $p = Start-Process $PcExe.FullName -ArgumentList "--settings_schema=$Schema" -WorkingDirectory $Stage -PassThru -WindowStyle Hidden
+        if (-not $p.WaitForExit(60000)) { $p.Kill() }
+        if (-not (Test-Path $Schema)) { Write-Warning "the PC build wrote no settings schema" }
+    }
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    [System.IO.Compression.ZipFile]::CreateFromDirectory($Stage, $Zip, [System.IO.Compression.CompressionLevel]::Optimal, $false)
+    Remove-Item $Stage -Recurse -Force
+    "Package: $Zip ({0:N0} MB)" -f ((Get-Item $Zip).Length / 1MB)
+    return
+}
 
 if (-not $JavaHome) {
     $JavaHome = (Get-ChildItem "$env:USERPROFILE\Android" -Directory -Filter 'jdk-17*' -ErrorAction SilentlyContinue | Select-Object -First 1).FullName
