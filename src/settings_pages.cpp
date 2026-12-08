@@ -275,7 +275,6 @@ SettingsPage GraphicsPage() {
                        "Mehr: holt Details und Kanten heraus.\n"
                        "Maximal: kann k\xC3\xB6rnig wirken.",
                        {{"0", "Normal", "Normal"}, {"0.5", "More", "Mehr"}, {"1", "Maximum", "Maximal"}}};
-  cas_strength.restart = true;
   page.settings.push_back(cas_strength);
   Setting dither{"present_dither", "Smooth gradients (dithering)", "Farbverl\xC3\xA4ufe gl\xC3\xA4tten (Dithering)",
                  "Hides colour bands in skies and fog.\n"
@@ -288,7 +287,6 @@ SettingsPage GraphicsPage() {
                  "Aus: Himmel und Nebel k\xC3\xB6nnen in sichtbare Streifen zerfallen.\n"
                  "\n"
                  "Das Spiel rechnet mit 10 Bit pro Farbe, das Fenster zeigt 8."};
-  dither.restart = true;
   page.settings.push_back(dither);
   page.settings.push_back(
       {"anisotropic_override", "Texture filtering", "Texturfilter",
@@ -366,7 +364,6 @@ SettingsPage GraphicsPage() {
   Setting fullscreen{"fullscreen", "Fullscreen", "Vollbild",
                      "Starts the game in fullscreen or in a window.",
                      "Startet das Spiel im Vollbild oder im Fenster."};
-  fullscreen.restart = true;
   page.settings.push_back(fullscreen);
   page.settings.push_back(skylanders::MonitorSetting());  // which screen (all six, Core of Light #75)
   page.settings.push_back(
@@ -502,7 +499,6 @@ SettingsPage GamePage() {
   Setting intro{"skip_intro", "Skip logo movies", "Logo-Videos \xC3\xBC" "berspringen",
                 "Skips the Activision and Toys for Bob logo videos at start-up.",
                 "\xC3\x9C" "berspringt die Logo-Videos von Activision und Toys for Bob beim Start."};
-  intro.restart = true;
   page.settings.push_back(intro);
   page.settings.push_back({"skip_opening_movie", "Skip the opening movie",
                            "Er\xC3\xB6" "ffnungsfilm \xC3\xBC" "berspringen",
