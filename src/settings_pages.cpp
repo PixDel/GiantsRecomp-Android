@@ -518,12 +518,15 @@ SettingsPage GamePage() {
        "When a Skylander comes onto the portal, the game shows it with its name before you can "
        "play.\n"
        "As in the game: about 3 seconds.\n"
-       "Short: 1.5 seconds, the figure change is about 1.5 seconds quicker.",
+       "Short: 1.5 seconds, the figure change is about 1.5 seconds quicker.\n"
+       "Skip: the figure is ready to play right away.",
        "Wenn ein Skylander aufs Portal kommt, zeigt ihn das Spiel mit Namen, bevor man spielen "
        "kann.\n"
        "Wie im Spiel: etwa 3 Sekunden.\n"
-       "Kurz: 1,5 Sekunden, der Figurwechsel ist etwa 1,5 Sekunden schneller.",
-       {{"0", "As in the game", "Wie im Spiel"}, {"1.5", "Short", "Kurz"}}});
+       "Kurz: 1,5 Sekunden, der Figurwechsel ist etwa 1,5 Sekunden schneller.\n"
+       "\xC3\x9C" "berspringen: Die Figur ist sofort spielbereit.",
+       {{"0", "As in the game", "Wie im Spiel"}, {"1.5", "Short", "Kurz"},
+        {"0.1", "Skip", "\xC3\x9C" "berspringen"}}});
   page.settings.push_back(skylanders::MovieSkipSetting());
   page.settings.push_back(skylanders::AchievementsSetting());
 #if !REX_PLATFORM_ANDROID
@@ -735,7 +738,6 @@ SettingsPage ControlsPage() {
                         "mitten im Level.\n"
                         "\n"
                         "Deine Figuren behalten ihren Fortschritt: Es wird jeweils die neueste Datei benutzt."};
-  second_screen.restart = true;
   page.settings.push_back(second_screen);
 #endif
   // PlayStation or Nintendo button prompts where the game's prompt textures are known (skylanders-portal
