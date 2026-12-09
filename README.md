@@ -52,6 +52,7 @@ the game and the launcher check it. Another pressing with the same code (another
 Tested on the **Ayn Thor** (Snapdragon 8 Gen 2, Adreno 740). You need a Qualcomm Snapdragon device (Adreno GPU)
 with Android 10 or newer and about 8 GB for the game. The game starts with the best picture (its original scene
 size, the native renderer, 30 FPS); lower the **3D picture size** in its settings if your device can't keep up.
+On the Thor it played well that way, at 30 FPS, and depending on the scene even faster with the limit raised.
 
 What is different from tsapZ's Windows version:
 
