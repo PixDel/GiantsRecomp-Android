@@ -220,26 +220,25 @@ SettingsPage GraphicsPage() {
   frame_gen.restart = true;  // the display's present mode changes with it
   page.settings.push_back(frame_gen);
 
-  // The Vulkan driver (rexglue vulkan_instance.cpp vulkan_driver_choice; the app passes the
-  // bundled and the imported driver's paths, SSAActivity.java).
+  // The Vulkan driver (rexglue vulkan_instance.cpp vulkan_driver_choice). Core of Light installs
+  // one (its Launcher settings > Graphics driver) and passes its path (SSAActivity.java).
   Setting driver;
   driver.cvar = "vulkan_driver_choice";
   driver.en = "Graphics driver";
   driver.de = "Grafiktreiber";
   driver.help_en =
       "Which Vulkan driver draws the game.\n"
-      "Bundled: Mesa Turnip T30 (Mr. Purple), tested on a Snapdragon 8s Gen 3: right and the "
-      "fastest.\n"
-      "Own: a driver imported on the setup screen. Untested.\n"
+      "Core of Light's: the one installed in Core of Light (Launcher settings > Graphics driver), "
+      "Mesa Turnip by Mr. Purple; T30 is the tested one. If it doesn't load, the game says so "
+      "when it starts.\n"
       "System: the device's driver. On Adreno it draws the 3D scene wrong.";
   driver.help_de =
       "Welcher Vulkan-Treiber das Spiel zeichnet.\n"
-      "Mitgeliefert: Mesa Turnip T30 (Mr. Purple), getestet auf einem Snapdragon 8s Gen 3: "
-      "richtig und am schnellsten.\n"
-      "Eigener: ein im Einrichtungsbildschirm importierter Treiber. Ungetestet.\n"
+      "Von Core of Light: der in Core of Light installierte (Launcher-Einstellungen > "
+      "Grafiktreiber), Mesa Turnip von Mr. Purple; T30 ist der getestete. L\xC3\xA4" "dt er nicht, "
+      "sagt das Spiel es beim Start.\n"
       "System: der Treiber des Ger\xC3\xA4ts. Auf Adreno zeichnet er die 3D-Szene falsch.";
-  driver.options = {{"bundled", "Bundled (Turnip T30)", "Mitgeliefert (Turnip T30)"},
-                    {"custom", "Own (imported)", "Eigener (importiert)"},
+  driver.options = {{"custom", "Core of Light's", "Von Core of Light"},
                     {"system", "System", "System"}};
   driver.restart = true;
   page.settings.push_back(driver);

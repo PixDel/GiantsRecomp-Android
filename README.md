@@ -80,7 +80,7 @@ a stand-alone APK for testing). tsapZ's own documentation of the game and its re
 
 - **[tsapZ](https://github.com/tsapZ)**: [GiantsRecomp](https://github.com/tsapZ/GiantsRecomp), the recompilation this port is
   made from, with everything that makes the game run natively.
-- **Mesa's Turnip** Vulkan driver (T30 by Mr. Purple), shipped by Core of Light for Adreno GPUs, and
+- **Mesa's Turnip** Vulkan driver (T30 by Mr. Purple), downloaded by Core of Light for Adreno GPUs, and
   [NativeXRenderer](https://github.com/Panchovix/NativeXRenderer) by Panchovix for the native renderer.
 - The banner at the top is made from morpheus284's Core of Light background (CC BY 4.0).
 
