@@ -726,6 +726,7 @@ SettingsPage ControlsPage() {
        "Wie gro\xC3\x9F die Bildschirm-Tasten und der Stick sind.",
        // Up to 1.2: at 1.4 Y and RB overlap on a 16:10 tablet.
        {{"0.8", "Small", "Klein"}, {"1", "Medium", "Mittel"}, {"1.2", "Large", "Gro\xC3\x9F"}}});
+  page.settings.push_back(skylanders::TouchLayoutSetting());  // drag the buttons and the stick (Android)
   // Devices with a second screen (the Ayn Thor): the portal there (SecondScreen.java).
   Setting second_screen{"second_screen_portal", "Portal on the second screen", "Portal auf dem zweiten Bildschirm",
                         "For devices with two screens (Ayn Thor): the Skylanders on the second screen. A tap "
