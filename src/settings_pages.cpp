@@ -228,13 +228,13 @@ SettingsPage GraphicsPage() {
   driver.de = "Grafiktreiber";
   driver.help_en =
       "Which Vulkan driver draws the game.\n"
-      "Core of Light's: the one installed in Core of Light (Launcher settings > Graphics driver), "
+      "Core of Light's: the one installed in Core of Light (Launcher settings, Graphics driver), "
       "Mesa Turnip by Mr. Purple; T30 is the tested one. If it doesn't load, the game says so "
       "when it starts.\n"
       "System: the device's driver. On Adreno it draws the 3D scene wrong.";
   driver.help_de =
       "Welcher Vulkan-Treiber das Spiel zeichnet.\n"
-      "Von Core of Light: der in Core of Light installierte (Launcher-Einstellungen > "
+      "Von Core of Light: der in Core of Light installierte (Launcher-Einstellungen, "
       "Grafiktreiber), Mesa Turnip von Mr. Purple; T30 ist der getestete. L\xC3\xA4" "dt er nicht, "
       "sagt das Spiel es beim Start.\n"
       "System: der Treiber des Ger\xC3\xA4ts. Auf Adreno zeichnet er die 3D-Szene falsch.";
@@ -625,10 +625,10 @@ SettingsPage ControlsPage() {
   overview.de = "\xC3\x9C" "bersicht";
   overview.help_en =
       "Every menu button on the controller. The game's own buttons (jump, attacks) are shown by "
-      "the game: Pause > Options > Controls.";
+      "the game: in its pause menu under Options, then Controls.";
   overview.help_de =
       "Alle Men\xC3\xBC-Tasten am Controller. Die Tasten des Spiels selbst (Sprung, Angriffe) "
-      "zeigt das Spiel: Pause > Optionen > Steuerung.";
+      "zeigt das Spiel: im Pausemen\xC3\xBC unter Optionen, dann Steuerung.";
   overview.buttons = true;
   page.settings.push_back(std::move(overview));
   page.settings.push_back(ButtonSetting(
