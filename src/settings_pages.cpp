@@ -698,13 +698,13 @@ SettingsPage ControlsPage() {
   // apply at once.
   page.settings.push_back(
       {"touch_controls", "On-screen controls", "Bildschirm-Steuerung",
-       "Automatic: shown while no controller is connected.\n"
+       "Automatic: hidden while you play with a controller, back when you touch the screen.\n"
        "Always: shown with a controller too.\n"
        "Menu buttons only: just Menu and Portal, for playing with a controller.\n"
        "Off: none at all; this menu then opens only with a controller (Back+RB).\n"
        "\n"
        "The eye button top left hides them for a moment.",
-       "Automatisch: sichtbar, solange kein Controller verbunden ist.\n"
+       "Automatisch: weg, solange du mit Controller spielst, zur\xC3\xBC" "ck, sobald du den Bildschirm ber\xC3\xBChrst.\n"
        "Immer: auch mit Controller sichtbar.\n"
        "Nur Men\xC3\xBC-Tasten: nur Men\xC3\xBC und Portal, zum Spielen mit Controller.\n"
        "Aus: gar keine; dieses Men\xC3\xBC \xC3\xB6" "ffnet sich dann nur noch per Controller "
