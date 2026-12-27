@@ -21,7 +21,7 @@
 
 **Skylanders: Giants** (Xbox 360, 2012) on Android, natively: no emulator, the game's code recompiled for ARM64.
 This port adds what Android needs: an ARM64 build, a Vulkan driver that draws the game right on Adreno GPUs,
-touch controls, a settings menu made for handhelds, and the native renderer.
+touch controls, a settings menu made for handhelds, and a choice of renderers.
 
 The game is played **through [Core of Light for Android](https://github.com/PixDel/SkylandersCoreOfLight-Android)**,
 the launcher for Spyro's Adventure, Giants, Swap Force and Trap Team. There is no APK of the game itself: this
@@ -51,14 +51,14 @@ the game and the launcher check it. Another pressing with the same code (another
 
 Tested on the **Ayn Thor** (Snapdragon 8 Gen 2, Adreno 740). You need a Qualcomm Snapdragon device (Adreno GPU)
 with Android 10 or newer and about 8 GB for the game. The game starts with the best picture (its original scene
-size, the native renderer, 30 FPS); lower the **3D picture size** in its settings if your device can't keep up.
+size, New Vulkan, 30 FPS); lower the **3D picture size** in its settings if your device can't keep up.
 On the Thor it played well that way, at 30 FPS, and depending on the scene even faster with the limit raised.
 
 What is different from tsapZ's Windows version:
 
 - **Always landscape**, the screen's own size; the game draws its 1280x720 picture by default.
 - **Settings menu** (the touch Menu button, or Back+RB): made for a handheld. Graphics: **Frame
-  rate** (30 or 60), **3D picture size**, **Native renderer** (NativeXRenderer, experimental),
+  rate** (30 or 60), **3D picture size**, **Renderer** (Standard, New Vulkan, NativeX),
   **Frame generation**, **Graphics driver**, sharpening, texture filtering, glow and **Menu size**.
   Left out: window size and fullscreen, monitor, VSync, render path, graphics card, HD textures,
   FXAA, mods, Discord, keyboard and mouse.
@@ -81,7 +81,7 @@ a stand-alone APK for testing). tsapZ's own documentation of the game and its re
 - **[tsapZ](https://github.com/tsapZ)**: [GiantsRecomp](https://github.com/tsapZ/GiantsRecomp), the recompilation this port is
   made from, with everything that makes the game run natively.
 - **Mesa's Turnip** Vulkan driver (T30 by Mr. Purple), downloaded by Core of Light for Adreno GPUs, and
-  [NativeXRenderer](https://github.com/Panchovix/NativeXRenderer) by Panchovix for the native renderer.
+  [NativeXRenderer](https://github.com/Panchovix/NativeXRenderer) by Panchovix for the renderer *NativeX*.
 - The banner at the top is made from morpheus284's Core of Light background (CC BY 4.0).
 
 From tsapZ's project:

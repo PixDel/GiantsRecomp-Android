@@ -71,6 +71,8 @@ if (-not $Apk) {
     [System.IO.File]::WriteAllText((Join-Path $Stage "version.txt"), "$Version`n")
     $PcExe = Get-ChildItem (Join-Path $Root "out\build\win-amd64-release") -Filter '*recompiled.exe' -ErrorAction SilentlyContinue |
              Select-Object -First 1
+    # Not from a PC build older than the settings: it would list rows this package doesn't have.
+    if ($PcExe -and $PcExe.LastWriteTime -lt (Get-Item (Join-Path $Root "src\settings_pages.cpp")).LastWriteTime) { $PcExe = $null }
     if ($PcExe) {
         $Schema = Join-Path $Stage "settings_schema.json"
         $p = Start-Process $PcExe.FullName -ArgumentList "--settings_schema=$Schema" -WorkingDirectory $Stage -PassThru -WindowStyle Hidden
