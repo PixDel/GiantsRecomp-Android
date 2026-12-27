@@ -26,6 +26,7 @@
 #include <cstdint>
 #include <cstring>
 #include <filesystem>
+#include <mutex>
 #include <regex>
 #include <string>
 #include <string_view>
@@ -38,6 +39,8 @@
 #include <rex/system/xmemory.h>
 
 #include "dev/where.h"
+#include "hooks/save_now_hook.h"
+#include "hooks/seller_hook.h"
 #include "portal_rex/soul_gems.h"
 
 namespace {
@@ -92,9 +95,18 @@ std::string SoulGemOf(std::string_view path) {
   return stem.empty() ? std::string() : skylanders::SkylanderNamed(stem);
 }
 
+// The last adventure level seen (LastAdventureLevel), written by the frame hook on a level change.
+std::mutex g_adventure_mutex;
+std::string g_adventure_level;
+
 }  // namespace
 
 namespace giantsrecomp {
+
+std::string LastAdventureLevel() {
+  std::lock_guard lock(g_adventure_mutex);
+  return g_adventure_level;
+}
 
 void InstallWhere(const std::filesystem::path& game_data_root) {
   std::error_code ec;
@@ -129,6 +141,10 @@ REX_HOOK_RAW(sub_821E93F8) {
   if (!level.empty()) {
     if (level != seen_level) {
       seen_level = level;
+      if (level.rfind("Level_", 0) == 0 && level.find("_Hub_") == std::string::npos) {
+        std::lock_guard lock(g_adventure_mutex);
+        g_adventure_level = level;
+      }
       level_since = now;
       jumped = false;
       reported = false;
@@ -168,5 +184,9 @@ REX_HOOK_RAW(sub_821E93F8) {
       std::memcpy(told, place, sizeof(told));
     }
   }
+  // The shop character in the hub (seller_hook.cpp).
+  giantsrecomp::SellerFrame(ctx, base, level, idle);
+  // What the figures still have to save (save_now_hook.cpp).
+  giantsrecomp::SaveNowFrame(base, idle);
   __imp__sub_821E93F8(ctx, base);
 }

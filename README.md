@@ -43,7 +43,7 @@ Removing the game later (its settings, last row) keeps your Skylanders, and its 
 
 ## Which disc
 
-The North American Xbox 360 disc: region-free `default.xex` (title `415608DA`), twelve languages on
+The North American Xbox 360 disc, sold in Europe too ("Skylanders - Giants (USA, Europe) (En,Fr,De,Es,It,Nl,Pt,Sv,No,Da,Fi)" in disc lists such as Redump, also listed without "Pt"): region-free `default.xex` (title `415608DA`), twelve languages on
 the disc. Its SHA-256 is in [docs/game/default.xex.sha256](docs/game/default.xex.sha256); the setup,
 the game and the launcher check it. Another pressing with the same code (another language set, for example) works as well: they also compare the code part of the file ([docs/game/default.xex.code](docs/game/default.xex.code)).
 
@@ -99,6 +99,9 @@ From tsapZ's project:
 - **[skylanders-portal](https://github.com/TheBiemGamer/skylanders-portal)** by TheBiemGamer:
   the portal (software and USB), its overlay and the figure catalog, here in a fork with the
   shared portal and settings menus on top.
+- **[mitch030504](https://github.com/mitch030504)**: the native Vulkan renderer (*New Vulkan* in the settings),
+  added to the SDK in [this pull request](https://github.com/tsapZ/rexglue-sdk/pull/4), with our later changes on
+  top; also the Linux port.
 - **[morpheus284](https://github.com/morpheus284)**: the stone frame around the menus, cut from his Core of
   Light artwork, and the banner at the top, made from it (CC BY 4.0).
 - **[Laytonator2](https://github.com/Laytonator2)**: the PlayStation button prompts, drawn in the PS3's

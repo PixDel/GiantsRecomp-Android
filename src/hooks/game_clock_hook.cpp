@@ -15,6 +15,12 @@
 //
 // The midasm hook at 0x822F197C (config/default.toml) runs at the minimum's compare
 // (fcmpu cr6,f0,f13: f0 = the step, f13 = the minimum, r31 = the clock) and changes nothing.
+//
+// The physics has a minimum of its own: sub_8223C6C0 keeps the step it hands out each frame (to the
+// Havok world and six other per-frame callers) at no less than half the nominal 1/60 s, so above
+// 120 FPS the physics ran faster than real time (Core of Light #226; found 2026-12-14).
+// PhysicsStepMinimumHook makes that minimum half of the shortest frame the frame rate limit allows
+// when that is less (config/default.toml, 0x8223C70C).
 
 #include <atomic>
 #include <chrono>
@@ -23,6 +29,10 @@
 #include <rex/cvar.h>
 #include <rex/logging.h>
 #include <rex/ppc/context.h>
+
+// The SDK's frame rate limit (ui/presenter.cpp): the emulated vblank's rate, so the most frames a
+// second the game draws; 0 is no limit, and the SDK then runs the game at 30.
+REXCVAR_DECLARE(int32_t, frame_rate_limit);
 
 REXCVAR_DEFINE_BOOL(game_clock_log, false, "Debug",
                     "Log every 5 s how much game time passed against real time (developer tool "
@@ -58,4 +68,24 @@ void GameClockMinStepHook(PPCRegister& f0, PPCRegister& f13, PPCRegister& r31) {
     g_frames = 0;
     g_since = now;
   }
+}
+
+// At 0x8223C70C, the store that raises a step shorter than the minimum (f13 = half the nominal 1/60
+// s) to it; f0 is the frame's own step, already stored. With a frame rate limit up to 120 the
+// game's own minimum stays (a slowed or stopped step too). Above, the minimum is half the shortest
+// frame the limit allows, so a normal step is kept and a slowed one still gets half of real time as
+// at 60 FPS while the PC holds the limit (less when it falls short, but never less than the game's
+// own step). The game never runs more frames than the limit: the SDK holds every VdSwap to it
+// (ThrottleGuestTickRate), whatever the vblank's rate. Never under a fifth of the game's minimum
+// (1/600 s, so the frame rate stops at 600: CapFrameRateLimit) and never above it. True keeps f0
+// (the jump goes past the store); otherwise f13 is the step stored.
+bool PhysicsStepMinimumHook(PPCRegister& f0, PPCRegister& f13) {
+  const int32_t limit = REXCVAR_GET(frame_rate_limit);
+  if (limit <= 120) return false;
+  double floor = 0.5 / limit;
+  if (floor < f13.f64 * 0.2) floor = f13.f64 * 0.2;
+  if (floor > f13.f64) floor = f13.f64;
+  if (f0.f64 >= floor) return true;
+  f13.f64 = floor;
+  return false;
 }

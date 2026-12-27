@@ -29,6 +29,7 @@
 #include "dev/input_script.h"
 #include "dev/write_watch.h"
 #include "hooks/ultrawide_hook.h"
+#include "hooks/level_finish_hook.h"
 #include "hooks/where_hook.h"
 #include "dev/gpu_diagnostics.h"
 #include "game/controller_picture.h"
@@ -43,7 +44,9 @@
 #include "native_x_renderer_giants.h"
 #endif
 #include "portal_rex/achievements_ui.h"
+#include "portal_rex/closing.h"
 #include "portal_rex/discord_presence.h"
+#include "portal_rex/player_places.h"
 #include "portal_rex/portal_menu.h"
 #include "portal_rex/portal_menu_input.h"
 #include "portal_rex/player_menu.h"
@@ -62,9 +65,9 @@
 // this is on top of that -- for e.g. a large 4K monitor running at 100% OS scaling, which the SDK
 // can't distinguish from a small one (both report the same "DPI").
 REXCVAR_DEFINE_STRING(gpu_backend, "any", "GPU",
-                      "Graphics backend: any (D3D12 where available), d3d12 or vulkan (only in "
-                      "builds with Vulkan compiled in)")
-    .allowed({"any", "d3d12", "vulkan"})
+                      "Graphics backend: any (D3D12 where available), d3d12, vulkan (only in "
+                      "builds with Vulkan compiled in) or native (the native Vulkan renderer, experimental)")
+    .allowed({"any", "d3d12", "vulkan", "native"})
     .lifecycle(rex::cvar::Lifecycle::kRequiresRestart);
 REXCVAR_DEFINE_STRING(config_file, "", "Paths",
                       "Developer option: read and write this settings file instead of "
@@ -104,6 +107,13 @@ class GiantsrecompApp : public rex::ReXApp {
     return skylanders::CreateAchievementToast(imgui_drawer(), immediate_drawer(), runtime());
   }
 
+  // The window's X, Alt+F4 and every other close of it: the SDK ends the program right after this, without OnShutdown.
+  bool OnWindowCloseRequested() override {
+    skylanders::FinishBeforeClosing("the window was closed");
+    return true;
+  }
+
+  // Only when the game ends by itself.
   void OnShutdown() override {
     giantsrecomp::StopPortalPromptWatch();
     // The menu's textures belong to the immediate drawer, which goes away right after this.
@@ -153,6 +163,8 @@ class GiantsrecompApp : public rex::ReXApp {
     // "0x20") on that one core (the Ayn Thor's log, 2026-11-30); they go to the big cores ("JQ Worker").
     SetDefaultIfUnset("android_prime_core_threads", "Main XThread");
 #ifdef GIANTS_NATIVE_X_RENDERER
+    // Only one of the two can draw: with New Vulkan (gpu_backend = "native") NativeXRenderer stays out for this start.
+    if (skylanders::NativeRenderer()) rex::cvar::SetFlagFromCommandLine("native_x_renderer", "false");
     // With the native renderer the game keeps its 1000x600 scene (hooks/scene_size_hook.cpp); a smaller 3D
     // picture size from the menu becomes the renderer's own scale (640x384: 0.64), the same pixels.
     if (rex::cvar::GetFlagByName("native_x_renderer") == "true") {
@@ -196,17 +208,19 @@ class GiantsrecompApp : public rex::ReXApp {
     if (!REXCVAR_GET(scene_size).empty() && !rex::cvar::HasNonDefaultValue("edram_tile_count")) {
       rex::cvar::SetFlagAsProgramDefault("edram_tile_count", "4096");
     }
-    // The Xenos GPU plugin renders the Xbox 360 command stream; without it nothing is drawn.
-    if (config.gpu_plugin.empty()) config.gpu_plugin = "xenos";
+    // The Xenos GPU plugin renders the Xbox 360 command stream; without it nothing is drawn. With
+    // gpu_backend = "native" the SDK's native Vulkan renderer instead (skylanders-portal
+    // settings_schema.h: LoadChosenGpuPlugin).
     // Loaded here with the backend gpu_backend names ("any": D3D12 when the plugin has it; Vulkan
     // only exists in builds configured with REXGLUE_USE_VULKAN=ON), not by the SDK right after this
     // function: the plugin's own settings (draw_resolution_scale_threshold, gpu_native_surfaces,
     // gpu_native_resolves_unscaled) only exist once it is loaded, and the defaults below set them.
     // Before that SetFlagByName fails ("Could not set ..." in the log, 2026-11-11); the settings file
     // and the command line are applied when a setting registers, defaults set in code are not.
-    if (!config.graphics) {
-      config.graphics = rex::system::LoadGpuPlugin(config.gpu_plugin, REXCVAR_GET(gpu_backend));
-    }
+    skylanders::LoadChosenGpuPlugin(config);
+    // Settings files from older setups said render path Fast, which draws wrong textures on Intel graphics older
+    // than Arc: once "auto" instead (settings_schema.h, Core of Light #240). After the plugin: its setting.
+    skylanders::UpdateOldSettings(settings_path_);
     // Some of the game's text (e.g. the autosave warning dialog) is already resolved by the time
     // OnPostSetup runs -- apply this as early as possible, before the XEX even loads.
     giantsrecomp::ApplyLanguageSetting();
@@ -216,6 +230,13 @@ class GiantsrecompApp : public rex::ReXApp {
     // The Guide button opens the portal menu (the menu hides it from the game). SDL drops Guide
     // presses unless this is on.
     SetDefault("guide_button", "true");
+    // Texture and vertex fetch constants the GPU emulation calls "invalid" are used anyway (the SDK's
+    // default is off: such a texture is left out, such a draw dropped). The installer's settings file
+    // has had it on from the start, so every Windows install and every test run (D3D12 and Vulkan)
+    // already draws this way. A settings file without the line (the Linux download, one the game
+    // wrote itself) ran with it off and logged tens of thousands of warnings in play (Giants' hub:
+    // 43000 in 2.5 min, 2026-12-11). A value in the settings file still wins.
+    SetDefault("gpu_allow_invalid_fetch_constants", "true");
     // 60 FPS unless the settings file says otherwise (the owner's wish, 2026-10-21): the game's rate
     // follows frame_rate_limit, and it keeps its speed at more frames (measured, docs/STATUS.md).
     // "30 as on the console" in the menu is the limit 30, so it stays when chosen.
@@ -255,8 +276,11 @@ class GiantsrecompApp : public rex::ReXApp {
     // the hub at 3x, uncapped: 122.6 -> 133.5 FPS (+8.9 %; at 2x the processor is the limit); a story
     // sweep of every level and pictures at a fixed spot looked the same as without (2026-11-10). Both
     // only when nothing set them.
-    SetDefaultIfUnset("gpu_native_surfaces", "true");
-    SetDefaultIfUnset("gpu_native_surfaces_keep", "D0x2->C0x2");
+    // The native Vulkan renderer has neither setting ("Could not set ..." in its log).
+    if (!skylanders::NativeRenderer()) {
+      SetDefaultIfUnset("gpu_native_surfaces", "true");
+      SetDefaultIfUnset("gpu_native_surfaces_keep", "D0x2->C0x2");
+    }
     // Giants reads its own figures and Spyro's Adventure's; later games' figures (of the same
     // characters too) it doesn't know.
     SetDefault("portal_menu_games", "Spyro's Adventure;Giants");
@@ -266,6 +290,25 @@ class GiantsrecompApp : public rex::ReXApp {
         config, [] { return giantsrecomp::BuildSettingsPages([] {}); }, settings_path_);
     // For the launcher: the title music from the disc as a file, then quit (--export_title_music).
     skylanders::ExportTitleMusicIfRequested(game_data_root(), TitleMusic());
+  }
+
+  // Giants' physics never stepped less than 1/120 s, so above 120 game frames a second it ran faster
+  // than real time (Core of Light #226). PhysicsStepMinimumHook (hooks/game_clock_hook.cpp,
+  // 2026-12-14) lowers that minimum with the frame rate limit, down to 1/600 s, so a value above 600
+  // from the settings file runs at 600 (the next F4 save writes 600; the menu ends at 165). A value
+  // from the command line stays as given and is never saved: tests and benchmarks run uncapped on
+  // purpose (the perf gate at 500), and SetFlagByName would mark it a runtime choice that outranks
+  // the command line and goes into the settings file. 0 (no limit) stays: the SDK runs the game at 30
+  // then.
+  static void CapFrameRateLimit() {
+    constexpr int kMaxFrameRate = 600;
+    if (rex::cvar::GetFlagSource("frame_rate_limit") != rex::cvar::Source::kConfig) return;
+    const int limit = std::atoi(rex::cvar::GetFlagByName("frame_rate_limit").c_str());
+    if (limit <= kMaxFrameRate) return;
+    if (rex::cvar::SetFlagByName("frame_rate_limit", std::to_string(kMaxFrameRate))) {
+      REXLOG_INFO("Frame rate: {} asked, {} used (the physics runs faster above that)", limit,
+                  kMaxFrameRate);
+    }
   }
 
   void OnPostSetup() override {
@@ -291,6 +334,8 @@ class GiantsrecompApp : public rex::ReXApp {
     skylanders::dev::InstallCrashReport(runtime()->memory());
     // And where the player was (the level and position), in the log and with a problem note.
     giantsrecomp::InstallWhere(game_data_root_);
+    // The Soul Gem run's story levels (level_finish_hook.cpp tells it when one is finished).
+    giantsrecomp::InstallLevelFinish();
     // The achievements list (F7, F4 > Spiel > Erfolge); the kernel's list exists from launch on.
     skylanders::RegisterAchievementsMenu(
         imgui_drawer(), immediate_drawer(), &app_context(), runtime(),
@@ -329,6 +374,8 @@ class GiantsrecompApp : public rex::ReXApp {
     giantsrecomp::InstallControllerPicture(game_data_root_);
     // 16x texture filtering unless the owner set his own (skylanders-portal settings_schema.h).
     skylanders::ApplyGraphicsDefaults();
+    // The frame rate stops at 600 (CapFrameRateLimit above: the physics step's lower bound).
+    CapFrameRateLimit();
     // An HD texture pack in Documents\Skylanders\Textures\Giants, if there is one.
     skylanders::UseTexturePack(user_data_root(), "Giants");
     // Estimate the EDRAM extent of draws without clipping by running their vertex shader on the
@@ -383,8 +430,12 @@ class GiantsrecompApp : public rex::ReXApp {
   }
 
   void OnCreateDialogs(rex::ui::ImGuiDrawer* drawer) override {
+    // The game's name in the title bar, the taskbar and Alt+Tab, not the program's and the SDK's version.
+    if (window()) window()->SetTitle(SKYLANDERS_GAME_TITLE);
     skylanders::RegisterPortalMenu(drawer, &app_context(), immediate_drawer());
-    // Giants writes the gold to the toy only at area changes: lifting the Skylander when the portal menu
+    // The swap wheel over the Skylander: src/hooks/player_place_hook.cpp tells where it is (Core of Light #280).
+    skylanders::UsePlayerPlaces();
+    // Giants writes the gold to the toy up to 30 seconds later: lifting the Skylander when the portal menu
     // opens and putting it back with B lost the gold collected since (Core of Light #99).
     skylanders::KeepSkylanderOnWhileMenuOpen(true);
     // With the Skylander kept on, the game no longer paused by itself: its own pause menu behind the menu.
@@ -394,8 +445,9 @@ class GiantsrecompApp : public rex::ReXApp {
     // L3 + R3 or F9: which controller plays as which player.
     skylanders::RegisterPlayerMenu(drawer, &app_context());
     // The settings menu takes F4 (and Back + RB); the SDK's full list of every setting moves to
-    // F10 and stays reachable from the menu's last page.
-    SetDefault("bind_settings", "F10");
+    // F11 and stays reachable from the menu's last page (F10 until 2026-12-21, but that is Play
+    // together's lobby key while a co-op game is hosted).
+    SetDefault("bind_settings", "F11");
     skylanders::RegisterSettingsMenu(
         drawer, &app_context(), giantsrecomp::BuildSettingsPages([] {
           // Through the SDK overlay's own key bind.
@@ -437,10 +489,11 @@ class GiantsrecompApp : public rex::ReXApp {
     // code page, and this runs on every startup.
     // The build and the machine first: which version a report comes from (no names, no paths).
     REXLOG_INFO("{}", skylanders::xex::BuildAndSystemLine(SKYLANDERS_GAME_TITLE));
+    REXLOG_INFO("{}", skylanders::xex::OriginLine());
     REXLOG_INFO("Checking {} against the pinned SHA-256", skylanders::xex::Utf8(xex));
     const auto result = skylanders::xex::VerifyXex(xex, SKYLANDERS_XEX_SHA256);
     const auto problem = skylanders::xex::DescribeXexProblem(
-        xex, result, SKYLANDERS_XEX_SHA256, SKYLANDERS_GAME_TITLE);
+        xex, result, SKYLANDERS_XEX_SHA256, SKYLANDERS_GAME_TITLE, skylanders::menu_draw::GermanText());
     if (problem.empty()) {
       REXLOG_INFO("default.xex verified");
       return;

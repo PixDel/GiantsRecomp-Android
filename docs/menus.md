@@ -10,17 +10,26 @@ the game runs in.
 |---|---|---|---|
 | Portal menu: put Skylanders, sidekicks and items on the portal | Guide (Xbox), Back + Start, hold Back | F6 | `portal_menu_open_buttons`, `bind_portal_menu` |
 | Portal overview: what is on the portal, taken off one by one (the item too) without lifting the Skylander | Back + Y | F5 | `portal_item_off_buttons`, `bind_portal_item_off` |
+| Quick swap: the Skylander played before goes back on the portal | Back + X | F2 | `portal_quick_swap_buttons` |
+| Swap wheel: hold the button, point at one of the last or pinned Skylanders with the right stick, let go | none set, F4 > Controls | | `portal_swap_wheel_buttons`, `portal_swap_wheel_place` |
 | Player menu: which controller is which player | L3 + R3, or F4 > Portal > "Open the player menu" | F9 | `player_menu_buttons`, `bind_player_menu` |
 | Settings menu | Back + RB | F4 | `settings_menu_buttons`, `bind_settings_menu` |
 | Achievements | F4 > Game > Achievements | F7 | `bind_achievements` |
 | Quit or restart the game (both ask first, "No" chosen) | F4 > Game > "Quit the game" / "Restart the game" | Alt+F4 | |
-| All settings (developer list of the SDK) | from the settings menu, last page | F10 | `bind_settings` |
+| All settings (developer list of the SDK) | from the settings menu, last page | F11 | `bind_settings` |
 | Debug overlay (FPS) | | F3 | `bind_debug_overlay` |
 
 Button entries are comma-separated: a button (`guide`, `back`, `start`, `a`, `b`, `x`, `y`, `lb`,
 `rb`, `ls`, `rs`, `up`, `down`, `left`, `right`), a chord joined with `+`, or `hold_<button>`.
 
 ## Portal menu
+
+The chosen Skylander stands in a stone portal, the others in a column per element. LT/RT picks the game, LB/RB what
+of it: Skylanders, magic items, crystals, vehicles, traps (what the game has). X shows the details. "Classic menus" on F4 > Portal
+(`portal_menu_classic`) keeps the earlier look with framed cards, for the F4 menus too. *Menu animations*
+(`portal_menu_animations`) off keeps the portal's light still. R3 pins a Skylander under
+Recent; the pinned ones keep their place on the swap wheel. `portal_swap_row` can also show three of them small above the
+health bar (`swap`: a few seconds after a swap, `always`); it is off and has no entry on F4.
 
 Opens by itself when the game asks a player for a Skylander (see [portal.md](portal.md)), or with
 the buttons above. It lists the figures of Spyro's Adventure and Giants by element, everything with
@@ -47,27 +56,22 @@ marks one to take off, Continue takes them off. See [portal.md](portal.md#portal
 
 `portal_rex/settings_menu.cpp` draws the menu; `src/settings_pages.cpp` describes its pages:
 
-- **Graphics:** preset (As on the console: 1x without sharpening, 30 FPS, #72; Performance: scale 1 + FSR, no native 3D picture; Quality: scale 2 + Automatic sharpening + native
-  3D picture; Best: scale 3, the same),
-  internal resolution (`resolution_scale`), the native 3D picture (`scene_size`, on), sharpening (`present_effect`, Automatic: CAS, FSR 1 when enlarging), texture filtering
-  (`anisotropic_override`), HD textures on or off (`hd_textures`, with a pack installed), extra edge smoothing (`swap_post_effect`), fullscreen, the screen it opens on (`monitor`), window size.
+- **Graphics:** preset (As on the console: 1x without sharpening, 30 FPS, #72; Performance: scale 1 + FSR, base resolution Original; Quality: scale 2 + Automatic sharpening + base resolution Full; Best: scale 3, the same),
+  resolution (`resolution_scale`), the base resolution (`scene_size`, Full), sharpening (`present_effect`, Automatic: CAS, FSR 1 when enlarging), distance sharpness (`anisotropic_override`), extra smooth edges (`swap_post_effect`), fullscreen, the screen it opens on (`monitor`), window size.
 - **Frame rate:** `frame_rate_limit` (0 = 30 FPS like the console; higher values let the game run
-  at that rate, its speed stays the same), VSync, render path, graphics card, graphics interface
-  (D3D12 or Vulkan).
+  at that rate, its speed stays the same), VSync, graphics accuracy, graphics card, DirectX or Vulkan (`gpu_backend`).
 - **Game:** language (automatic, English, German, French, Spanish (Spain), Spanish (Latin America),
-  Italian), skip the logo movies, skip the opening movie, the figure intro ("Short":
+  Italian), skip logos, skip intro movie, the figure intro ("Short":
   `figure_intro_seconds`).
-- **Extras:** Nightmare from the start (`nightmare_from_start`, off; the save isn't changed); no
-  health loss (`cheat_no_health_loss`, off; a cheat: achievements don't unlock while it's on).
-- **Portal:** virtual / both / USB / none (`portal_mode`), the portal menu opening by itself, only
-  my figures.
+- **Extras:** unlock Nightmare mode (`nightmare_from_start`, off; the save isn't changed); invincible (`cheat_no_health_loss`, off; a cheat: achievements don't unlock while it's on).
+- **Portal:** virtual / both / USB / none (`portal_mode`), open menu automatically, show only my figures, *Shared progress* (`portal_shared_progress`, off: all versions of a Skylander have the same level, gold and upgrades; while it is on, don't swap or sync the figure files by hand, restoring a backup in the menu or in Core of Light is safe).
 - **Controls:** the menu buttons, each with a few choices, keyboard and mouse, which player the
   keyboard is.
 - **Keyboard, Controller:** the keyboard's key for each controller button; what each controller
   button does in the game (`pad_map_a` ... `pad_map_rs`, e.g. a shoulder button doing B's job) and
   how strongly each player's controller vibrates (`pad_rumble_p1` / `_p2`, 10 % steps, the
   controller buzzes at each change; SwapForceRecomp #71, #73).
-- **Advanced:** opens the SDK's list of every setting (F10).
+- **Advanced:** opens the SDK's list of every setting (F11).
 
 LB / RB switch the page, up / down pick a setting, left / right change it, **Y saves** into
 `giantsrecomp.toml` (only the changed lines), B closes. For test runs `--config_file=<path>` makes

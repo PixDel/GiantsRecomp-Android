@@ -1,5 +1,5 @@
 #define MyAppName "Giants Recompiled"
-#define MyAppVersion "0.7.0-beta.8"
+#define MyAppVersion "0.11.0-beta.7"
 #define MyAppExeName "giantsrecompiled.exe"
 
 [Setup]
@@ -8,6 +8,7 @@
 AppId={{1F12B332-CD84-471A-BE9F-7F3BFA614A6D}
 AppName={#MyAppName}
 AppVersion={#MyAppVersion}
+AppPublisher=tsapZ
 DefaultDirName={localappdata}\Programs\{#MyAppName}
 DefaultGroupName={#MyAppName}
 DisableProgramGroupPage=yes
@@ -23,6 +24,9 @@ WizardStyle=modern
 [Files]
 Source: "staging\giantsrecompiled.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "staging\*.dll"; DestDir: "{app}"; Flags: ignoreversion skipifsourcedoesntexist
+; The port's license and those of the code by others in it (just/game.just stages both).
+Source: "staging\LICENSE.txt"; DestDir: "{app}"; Flags: ignoreversion
+Source: "staging\THIRD-PARTY-LICENSES.txt"; DestDir: "{app}"; Flags: ignoreversion
 Source: "staging\giantsrecomp_xexcheck.exe"; DestDir: "{tmp}"; Flags: dontcopy
 Source: "settings_template.toml"; DestDir: "{tmp}"; Flags: dontcopy
 Source: "extract-xiso.exe"; DestDir: "{tmp}"; Flags: dontcopy
@@ -62,6 +66,10 @@ var
   SettingsPage: TWizardPage;
   LanguageLabel, PortalModeLabel, ResolutionLabel, ResolutionScaleLabel, ControllerLabel: TNewStaticText;
   LanguageCombo: TNewComboBox;
+  // /LANGUAGE=auto (Core of Light's setup runs, its #239): the settings file gets "auto", unless the page's
+  // language was changed from the entry it showed then (LanguageAutoIndex).
+  LanguageAuto: Boolean;
+  LanguageAutoIndex: Integer;
   PortalModeCombo: TNewComboBox;
   ResolutionCombo: TNewComboBox;
   ResolutionScaleEdit: TNewEdit;
@@ -163,6 +171,31 @@ begin
   end;
 end;
 
+// Whether the file has an ordinary disc's file system (ISO 9660: "CD001" one byte into sector 16). An
+// ISO that extract-xiso refuses and that has it is nearly always one made with the PC's own drive,
+// which reads only the small video part of an Xbox 360 disc.
+function HasOrdinaryDiscFileSystem(const IsoPath: String): Boolean;
+var
+  Stream: TFileStream;
+  Magic: AnsiString;
+begin
+  Result := False;
+  try
+    Stream := TFileStream.Create(IsoPath, fmOpenRead or fmShareDenyNone);
+    try
+      if Stream.Size > 16 * 2048 + 6 then begin
+        Stream.Seek(16 * 2048 + 1, soFromBeginning);
+        SetLength(Magic, 5);
+        Result := (Stream.Read(Magic, 5) = 5) and (Magic = 'CD001');
+      end;
+    finally
+      Stream.Free;
+    end;
+  except
+    Log('Could not read the ISO: ' + GetExceptionMessage);
+  end;
+end;
+
 // -x extract mode, -d destination directory, -s skips the $SystemUpdate folder (irrelevant to
 // running the game, and ~100 MB smaller) -- confirmed against this vendored build's own
 // `extract-xiso -h` output (v2.7.1) in Task 3, Step 1.
@@ -182,7 +215,10 @@ begin
   Result := Exec(ExtractXisoExe, '-x -s -d "' + DestDir + '" "' + IsoPath + '"', '',
                  SW_HIDE, ewWaitUntilTerminated, ResultCode) and (ResultCode = 0);
   if not Result then begin
-    ErrorMsg := 'Extracting the ISO into the install folder failed (extract-xiso exit code ' + IntToStr(ResultCode) + ').';
+    if HasOrdinaryDiscFileSystem(IsoPath) then
+      ErrorMsg := 'There is no Xbox 360 game in this ISO. A normal PC drive only reads the small video part of an Xbox 360 disc. Install the game to a USB drive on the Xbox 360 and copy it to the PC: the Core of Light launcher sets the game up from that. This setup needs a full ISO (7 to 9 GB) or an extracted folder.'
+    else
+      ErrorMsg := 'Extracting the ISO into the install folder failed (extract-xiso exit code ' + IntToStr(ResultCode) + ').';
     DelTree(DestDir, True, True, True);
   end;
 end;
@@ -320,10 +356,14 @@ begin
   if ScaleValue > 8 then ScaleValue := 8;
   ResolutionScale := IntToStr(ScaleValue);
 
-  Contents := ReplaceAll(Contents, '__LANGUAGE__', LanguageTomlValue);
+  if LanguageAuto and (LanguageCombo.ItemIndex = LanguageAutoIndex) then
+    Contents := ReplaceAll(Contents, '__LANGUAGE__', 'auto')
+  else
+    Contents := ReplaceAll(Contents, '__LANGUAGE__', LanguageTomlValue);
   Contents := ReplaceAll(Contents, '__PORTAL_MODE__', PortalModeTomlValue);
   Contents := ReplaceAll(Contents, '__RESOLUTION__', ResolutionCombo.Items[ResolutionCombo.ItemIndex]);
   Contents := ReplaceAll(Contents, '__RESOLUTION_SCALE__', ResolutionScale);
+  Contents := FastestPicture(Contents, '960x544', ScaleValue);
 
   // {app} exists only once something was put there: with /NOROM=1 nothing is before this page.
   ForceDirectories(ExtractFileDir(DestPath));
@@ -370,7 +410,7 @@ end;
 
 // Values from the command line for the two pages, so an install can run unattended
 // (/VERYSILENT /SUPPRESSMSGBOXES, e.g. from the launcher or a test) or start with them filled in:
-// /ROM=<the .iso or the extracted disc folder>, /LANGUAGE=english|german|... (as the settings
+// /ROM=<the .iso or the extracted disc folder>, /LANGUAGE=auto|english|german|... (auto: "auto" in the file; the others as the settings
 // file names them), /PORTAL=hybrid|software|usb|none, /RESOLUTION=<width>x<height>, /SCALE=1-8. A value
 // that isn't given, or that the page doesn't offer, leaves the page's default.
 procedure ApplyCommandLine;
@@ -385,7 +425,10 @@ begin
     RomIsIsoRadio.Checked := not DirExists(Value);
   end;
   Value := Lowercase(ExpandConstant('{param:LANGUAGE|}'));
-  if Value <> '' then begin
+  if Value = 'auto' then begin
+    LanguageAuto := True;
+    LanguageAutoIndex := LanguageCombo.ItemIndex;
+  end else if Value <> '' then begin
     Previous := LanguageCombo.ItemIndex;
     for I := LanguageCombo.Items.Count - 1 downto 0 do begin
       LanguageCombo.ItemIndex := I;
@@ -522,7 +565,7 @@ begin
 
   ResolutionScaleLabel := TNewStaticText.Create(SettingsPage);
   ResolutionScaleLabel.Parent := SettingsPage.Surface;
-  ResolutionScaleLabel.Caption := 'Internal resolution, 1-8 (2 recommended, 1 = as on the console):';
+  ResolutionScaleLabel.Caption := 'Resolution, 1-8 (2 recommended, 1 = as on the console):';
   ResolutionScaleLabel.Top := ResolutionCombo.Top + ResolutionCombo.Height + 16;
 
   ResolutionScaleEdit := TNewEdit.Create(SettingsPage);
