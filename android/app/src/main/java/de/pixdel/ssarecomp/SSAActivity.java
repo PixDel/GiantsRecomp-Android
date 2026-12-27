@@ -143,7 +143,7 @@ public class SSAActivity extends SDLActivity {
         args.add("--game_data_root=" + rom.getAbsolutePath());
         args.add("--user_data_root=" + userData.getAbsolutePath());
         args.add("--config_file=" + new File(base, "giantsrecomp.toml").getAbsolutePath());
-        args.add("--gpu_backend=vulkan");
+        // No gpu_backend here: the settings file chooses the renderer (Standard or New Vulkan), both run on Vulkan.
         // The Vulkan drivers the player can choose from in the settings menu (vulkan_driver_choice):
         // Qualcomm's own driver draws the 3D scene as one flat colour, so the app brings Mesa
         // Turnip (MIT; tools/android/build.ps1), for Adreno GPUs only; a driver the player
