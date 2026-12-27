@@ -69,6 +69,11 @@ if (-not $Apk) {
     New-Item -ItemType Directory -Force $Stage | Out-Null
     Get-ChildItem $JniDir -Filter *.so | Where-Object Name -ne 'libvulkan_turnip.so' | Copy-Item -Destination $Stage
     [System.IO.File]::WriteAllText((Join-Path $Stage "version.txt"), "$Version`n")
+    # The licenses of the code inside: the port's own, the shared list of the PC setups and what only Android has.
+    Copy-Item (Join-Path $Root "LICENSE") (Join-Path $Stage "LICENSE.txt")
+    $Third = [System.IO.File]::ReadAllText((Join-Path $Root "thirdparty\skylanders-portal\installer\THIRD-PARTY-LICENSES.txt")) +
+             [System.IO.File]::ReadAllText((Join-Path $PSScriptRoot "ANDROID-LICENSES.txt"))
+    [System.IO.File]::WriteAllText((Join-Path $Stage "THIRD-PARTY-LICENSES.txt"), $Third)
     $PcExe = Get-ChildItem (Join-Path $Root "out\build\win-amd64-release") -Filter '*recompiled.exe' -ErrorAction SilentlyContinue |
              Select-Object -First 1
     # Not from a PC build older than the settings: it would list rows this package doesn't have.
