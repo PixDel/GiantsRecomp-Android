@@ -28,7 +28,9 @@
 
 #include "dev/input_script.h"
 #include "dev/write_watch.h"
+#include "hooks/photo_mode_hook.h"
 #include "hooks/ultrawide_hook.h"
+#include "hooks/gem_mark_hook.h"
 #include "hooks/level_finish_hook.h"
 #include "hooks/where_hook.h"
 #include "dev/gpu_diagnostics.h"
@@ -46,6 +48,7 @@
 #include "portal_rex/achievements_ui.h"
 #include "portal_rex/closing.h"
 #include "portal_rex/discord_presence.h"
+#include "portal_rex/photo_mode.h"
 #include "portal_rex/player_places.h"
 #include "portal_rex/portal_menu.h"
 #include "portal_rex/portal_menu_input.h"
@@ -80,6 +83,8 @@ REXCVAR_DEFINE_DOUBLE(ui_scale, 1.0, "UI",
     .lifecycle(rex::cvar::Lifecycle::kInitOnly);
 
 REXCVAR_DECLARE(std::string, scene_size);  // hooks/scene_size_hook.cpp
+REXCVAR_DECLARE(bool, extra_players);       // hooks/extra_players_hook.cpp
+REXCVAR_DECLARE(bool, extra_players_four);
 
 class GiantsrecompApp : public rex::ReXApp {
  public:
@@ -118,6 +123,7 @@ class GiantsrecompApp : public rex::ReXApp {
     giantsrecomp::StopPortalPromptWatch();
     // The menu's textures belong to the immediate drawer, which goes away right after this.
     skylanders::ShutdownAchievementsMenu();
+    skylanders::ShutdownPhotoMode();
     skylanders::ShutdownPortalMenu();
     skylanders::ShutdownPlayerMenu();
     skylanders::ShutdownSettingsMenu();
@@ -294,19 +300,20 @@ class GiantsrecompApp : public rex::ReXApp {
 
   // Giants' physics never stepped less than 1/120 s, so above 120 game frames a second it ran faster
   // than real time (Core of Light #226). PhysicsStepMinimumHook (hooks/game_clock_hook.cpp,
-  // 2026-12-14) lowers that minimum with the frame rate limit, down to 1/600 s, so a value above 600
-  // from the settings file runs at 600 (the next F4 save writes 600; the menu ends at 165). A value
+  // 2026-12-14) lowers that minimum with the frame rate limit, down to 1/600 s. A player's
+  // game at 300 to 400 FPS (999 in the settings file) still ran too fast, at 240 it didn't (Giants #41, 2026-12-26; what
+  // speeds up there is not found yet), so a value above 240 from the settings file runs at 240, the end of the list. A value
   // from the command line stays as given and is never saved: tests and benchmarks run uncapped on
   // purpose (the perf gate at 500), and SetFlagByName would mark it a runtime choice that outranks
   // the command line and goes into the settings file. 0 (no limit) stays: the SDK runs the game at 30
   // then.
   static void CapFrameRateLimit() {
-    constexpr int kMaxFrameRate = 600;
+    constexpr int kMaxFrameRate = 240;
     if (rex::cvar::GetFlagSource("frame_rate_limit") != rex::cvar::Source::kConfig) return;
     const int limit = std::atoi(rex::cvar::GetFlagByName("frame_rate_limit").c_str());
     if (limit <= kMaxFrameRate) return;
     if (rex::cvar::SetFlagByName("frame_rate_limit", std::to_string(kMaxFrameRate))) {
-      REXLOG_INFO("Frame rate: {} asked, {} used (the physics runs faster above that)", limit,
+      REXLOG_INFO("Frame rate: {} asked, {} used (the game runs too fast above that)", limit,
                   kMaxFrameRate);
     }
   }
@@ -333,7 +340,9 @@ class GiantsrecompApp : public rex::ReXApp {
     // A real crash logs where in the game it happened (guest call chain and registers).
     skylanders::dev::InstallCrashReport(runtime()->memory());
     // And where the player was (the level and position), in the log and with a problem note.
-    giantsrecomp::InstallWhere(game_data_root_);
+    giantsrecomp::InstallWhere(game_data_root_, user_data_root());
+    // The question mark for the Soul Gems while they bring random Skylanders, read when that is switched on.
+    giantsrecomp::InstallGemMark(game_data_root_);
     // The Soul Gem run's story levels (level_finish_hook.cpp tells it when one is finished).
     giantsrecomp::InstallLevelFinish();
     // The achievements list (F7, F4 > Spiel > Erfolge); the kernel's list exists from launch on.
@@ -374,7 +383,7 @@ class GiantsrecompApp : public rex::ReXApp {
     giantsrecomp::InstallControllerPicture(game_data_root_);
     // 16x texture filtering unless the owner set his own (skylanders-portal settings_schema.h).
     skylanders::ApplyGraphicsDefaults();
-    // The frame rate stops at 600 (CapFrameRateLimit above: the physics step's lower bound).
+    // The frame rate stops at 240 (CapFrameRateLimit above).
     CapFrameRateLimit();
     // An HD texture pack in Documents\Skylanders\Textures\Giants, if there is one.
     skylanders::UseTexturePack(user_data_root(), "Giants");
@@ -444,6 +453,12 @@ class GiantsrecompApp : public rex::ReXApp {
     skylanders::SetPortalMenuConfigPath(settings_path_);
     // L3 + R3 or F9: which controller plays as which player.
     skylanders::RegisterPlayerMenu(drawer, &app_context());
+    // Players 3 and 4 play with guest users 3 and 2, as in Spyro's Adventure: without this their controllers stand under "Not
+    // playing", and a guest of a co-op game on one of these places stays mute.
+    skylanders::SetPlayerMenuExtraPlayers(!REXCVAR_GET(extra_players) ? 0 : REXCVAR_GET(extra_players_four) ? 2 : 1);
+    // F1 or F4 > Game: the game stands still and the camera flies (hooks/photo_mode_hook.cpp).
+    skylanders::RegisterPhotoMode(drawer, &app_context(), window(),
+                                  {"Giants", &giantsrecomp::PhotoModeCanOpen});
     // The settings menu takes F4 (and Back + RB); the SDK's full list of every setting moves to
     // F11 and stays reachable from the menu's last page (F10 until 2026-12-21, but that is Play
     // together's lobby key while a co-op game is hosted).

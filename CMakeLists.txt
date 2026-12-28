@@ -67,19 +67,27 @@ set(GIANTSRECOMP_SOURCES
     src/localization.cpp
     src/settings_pages.cpp
     src/hooks/attribute_cheats_hook.cpp
+    src/hooks/extra_players_hook.cpp
     src/hooks/figure_intro_hook.cpp
     src/hooks/game_clock_hook.cpp
+    src/hooks/gem_mark_hook.cpp
     src/hooks/health_hook.cpp
     src/hooks/intro_skip_hook.cpp
     src/hooks/level_finish_hook.cpp
     src/hooks/nightmare_hook.cpp
+    src/hooks/photo_marks_hook.cpp
+    src/hooks/photo_mode_hook.cpp
+    src/hooks/photo_walls_hook.cpp
     src/hooks/post_effects_hook.cpp
     src/hooks/language_region_hook.cpp
     src/hooks/multiplier_cheats_hook.cpp
     src/hooks/save_now_hook.cpp
     src/hooks/scene_size_hook.cpp
     src/hooks/seller_hook.cpp
+    src/hooks/shop_store_hook.cpp
     src/hooks/soul_gem_hook.cpp
+    src/hooks/turn_step_hook.cpp
+    src/hooks/traversal_pool_hook.cpp
     src/hooks/ultrawide_hook.cpp
     src/hooks/where_hook.cpp
     src/hooks/player_place_hook.cpp

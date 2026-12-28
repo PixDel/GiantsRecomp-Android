@@ -28,11 +28,14 @@
 #include <filesystem>
 #include <mutex>
 #include <regex>
+#include <span>
 #include <string>
 #include <string_view>
 #include <unordered_map>
+#include <vector>
 
 #include <rex/hook.h>
+#include <rex/logging.h>
 #include <rex/memory/utils.h>
 #include <rex/ppc/context.h>
 #include <rex/system/kernel_state.h>
@@ -41,6 +44,8 @@
 #include "dev/where.h"
 #include "hooks/save_now_hook.h"
 #include "hooks/seller_hook.h"
+#include "hooks/gem_mark_hook.h"
+#include "portal/save_stars.h"
 #include "portal_rex/soul_gems.h"
 
 namespace {
@@ -60,8 +65,7 @@ bool GuestPointer(uint32_t v) { return v >= 0x40000000 && v < 0xC0000000; }
 // Committed, readable guest memory: the chain is read beside the game's own code, so a word in it
 // may point at a page nobody allocated (an object freed while a level changes), and reading that
 // would take the game down.
-bool Readable(uint32_t address, uint32_t length) {
-  if (!GuestPointer(address)) return false;
+bool Committed(uint32_t address, uint32_t length) {
   auto* memory = rex::system::kernel_state() ? rex::system::kernel_memory() : nullptr;
   auto* heap = memory ? memory->LookupHeap(address) : nullptr;
   rex::memory::HeapAllocationInfo info{};
@@ -69,6 +73,7 @@ bool Readable(uint32_t address, uint32_t length) {
   return (info.state & rex::memory::kMemoryAllocationCommit) && (info.protect & rex::memory::kMemoryProtectRead) &&
          uint64_t(address) + length <= uint64_t(info.base_address) + info.region_size;
 }
+bool Readable(uint32_t address, uint32_t length) { return GuestPointer(address) && Committed(address, length); }
 
 std::string Lower(std::string s) {
   for (char& c : s) c = char(std::tolower(static_cast<unsigned char>(c)));
@@ -95,6 +100,67 @@ std::string SoulGemOf(std::string_view path) {
   return stem.empty() ? std::string() : skylanders::SkylanderNamed(stem);
 }
 
+// The profiles' slot saves (Save_Slot_1 to 4), for the stars of the levels (portal/save_stars.h). Runs on the library's watcher thread:
+// nothing here may throw, so increment(ec).
+std::filesystem::path g_user_data;  // set before the game runs
+
+std::vector<std::filesystem::path> SlotFiles() {
+  std::vector<std::filesystem::path> out;
+  std::error_code ec;
+  for (std::filesystem::directory_iterator it(g_user_data, ec), end; !ec && it != end; it.increment(ec)) {
+    const auto slots = it->path() / "415608DA" / "00000001";
+    std::error_code ec2;
+    for (int n = 1; n <= 4; ++n) {
+      const std::string name = "Save_Slot_" + std::to_string(n);
+      const auto file = slots / name / (name + ".xsg");
+      if (std::filesystem::is_regular_file(file, ec2)) out.push_back(file);
+    }
+  }
+  return out;
+}
+
+// The size of every slot file; one still being written is read again.
+bool WholeSlot(std::span<const uint8_t> slot) { return slot.size() == 716; }
+
+// The level a request for an archive names (UTF-16; "Level_214_Tutotial_2", or with a folder before it), "" for any other
+// archive: the figures' and the scenes' go through the same request.
+std::string LevelAsked(uint8_t* base, uint32_t name) {
+  constexpr size_t kLongest = 128;
+  std::string text;
+  // Not only where the game's own objects lie: a name in the SDK's system heap is below 0x40000000.
+  if (!Committed(name, 2)) return text;
+  for (uint32_t at = name; text.size() < kLongest; at += 2) {
+    if (!(at & 0xFFF) && !Committed(at, 2)) return {};
+    const uint16_t c = rex::memory::load_and_swap<uint16_t>(base + at);
+    if (!c) break;
+    if (c > ' ' || !text.empty()) text += c < 128 ? char(c) : '?';
+  }
+  if (text.find('/') == std::string::npos) text = "level/" + text;  // as the game does
+  return LevelOfArchive("/" + text + ".bld");
+}
+
+// A level is asked for: true when it is the one the player is in.
+bool SameLevelAsked(const std::string& level) {
+  const std::string now = skylanders::dev::CurrentLevel();
+  REXLOG_INFO("Level start: {} asked for, the level is {}", level, now.empty() ? "none" : now);
+  return level == now;
+}
+
+// The same level once more, for what a run counts per level.
+//
+// Every level comes by a request: a script puts one at 0x826721DC, sub_821E93F8 moves its name to the request holder's +8 once
+// that is free, the main loop opens the archive, and the word is -1, then 0 again when that is done. The scripts' "Portal -
+// Restart Chapter Confirm" and "Menu - Restart Challenge Level" put a level there without a level's end. So a request for the
+// level the player is in is a new start. A respawn at a checkpoint and a fall ask for nothing, a swap and a join for a figure's
+// archive, not a level's. Read from the scripts and the code 2026-12-26. "Portal - Clean Up on Level Transition" would not do:
+// it runs several times for one level and says nothing about which. Only looks; it counts once the load is done, so a fall of
+// the old level's last moment stays in it. This is the name being loaded, 0 for none.
+uint32_t ArchiveAsked(uint8_t* base) {
+  const uint32_t holder = Load32(base, kHolderPointer);
+  const uint32_t name = Readable(holder + 8, 4) ? Load32(base, holder + 8) : 0;
+  return name != ~0u ? name : 0;
+}
+
 // The last adventure level seen (LastAdventureLevel), written by the frame hook on a level change.
 std::mutex g_adventure_mutex;
 std::string g_adventure_level;
@@ -108,7 +174,7 @@ std::string LastAdventureLevel() {
   return g_adventure_level;
 }
 
-void InstallWhere(const std::filesystem::path& game_data_root) {
+void InstallWhere(const std::filesystem::path& game_data_root, const std::filesystem::path& user_data_root) {
   std::error_code ec;
   for (const auto& e : std::filesystem::directory_iterator(game_data_root / "level", ec)) {
     if (e.path().extension() == ".bld") {
@@ -118,6 +184,10 @@ void InstallWhere(const std::filesystem::path& game_data_root) {
   }
   skylanders::dev::WatchLevelArchives(&LevelOfArchive);
   skylanders::WatchSoulGems(&SoulGemOf);
+  g_user_data = user_data_root;
+  skylanders::WatchStarSaves(&skylanders::portal::GiantsStars);
+  // Only for the stars: a Soul Gem tells itself by the pickup script (soul_gem_hook.cpp).
+  skylanders::WatchSoulGemSaves(&SlotFiles, nullptr, &WholeSlot);
 }
 
 }  // namespace giantsrecomp
@@ -186,7 +256,20 @@ REX_HOOK_RAW(sub_821E93F8) {
   }
   // The shop character in the hub (seller_hook.cpp).
   giantsrecomp::SellerFrame(ctx, base, level, idle);
+  // Random Soul Gems (run_gem_random): the question mark in the gems and the pickup's message (gem_mark_hook.cpp).
+  giantsrecomp::GemMarkFrame(base);
+  // The same level once more (ArchiveAsked).
+  static bool again = false;
+  const bool asked = ArchiveAsked(base) != 0;
+  if (again && !asked) {
+    again = false;
+    skylanders::dev::LevelStartedAgain("asked for once more");
+  }
   // What the figures still have to save (save_now_hook.cpp).
   giantsrecomp::SaveNowFrame(base, idle);
   __imp__sub_821E93F8(ctx, base);
+  if (!asked) {
+    const std::string next = LevelAsked(base, ArchiveAsked(base));
+    if (!next.empty()) again = SameLevelAsked(next);
+  }
 }

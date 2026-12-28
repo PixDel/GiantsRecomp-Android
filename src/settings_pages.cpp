@@ -1,3 +1,4 @@
+#include "portal_rex/photo_mode.h"
 #include "portal_rex/movie_skip.h"
 #include "settings_pages.h"
 
@@ -78,7 +79,7 @@ Setting PresetSetting() {
                "Wie auf der Konsole: das Bild der Xbox 360, mit 30 FPS.\n"
                "\n"
                "Von Leistung zu Qualit\xC3\xA4t zu Beste halbiert jede Stufe ungef\xC3\xA4hr die Bildrate.";
-  s.preset = [base = s.preset](const std::string& value) -> std::vector<std::pair<std::string, std::string>> {
+  s.preset = [base = s.preset, current = s.current](const std::string& value) -> std::vector<std::pair<std::string, std::string>> {
     if (value == "console") {
       std::vector<std::pair<std::string, std::string>> look = base(value);
       look.insert(look.end(), {{"frame_rate_limit", "30"}, {"swap_post_effect", "none"}, {"bloom_strength", "1"}});
@@ -86,7 +87,7 @@ Setting PresetSetting() {
       return look;
     }
     std::vector<std::pair<std::string, std::string>> settings = base(value);
-    if (rex::cvar::GetFlagByName("frame_rate_limit") == "30") settings.push_back({"frame_rate_limit", "60"});
+    if (current() == "console") settings.push_back({"frame_rate_limit", "60"});
     return settings;
   };
   return s;
@@ -135,14 +136,16 @@ SettingsPage GraphicsPage() {
                 "Original: as on the Xbox 360, a bit soft.\n"
                 "Full: sharper at every step of \"Resolution\".\n"
                 "\n"
-                "Full costs about 5 % of the frame rate at 2x and almost nothing at 1x. Only works with DirectX 12.",
+                "Full costs about 5 % of the frame rate at 2x, and up to a third on graphics inside the processor. "
+                "It doesn't work with Vulkan (the picture is then Original), New Vulkan can do it.",
                 "Wie gro\xC3\x9F das Spiel seine 3D-Welt zeichnet, bevor \xE2\x80\x9E" "Aufl\xC3\xB6sung\xE2\x80\x9C "
                 "sie vergr\xC3\xB6\xC3\x9F" "ert.\n"
                 "Niedrig: weicher, f\xC3\xBCr schwache PCs.\n"
                 "Original: wie auf der Xbox 360, etwas weich.\n"
-                "Voll: sch\xC3\xA4rfer, bei jeder ihrer Stufen.\n"
+                "Voll: sch\xC3\xA4rfer, bei jeder Stufe von \xE2\x80\x9E" "Aufl\xC3\xB6sung\xE2\x80\x9C.\n"
                 "\n"
-                "Voll kostet bei 2x etwa 5 % der Bildrate, bei 1x fast nichts. Geht nur mit DirectX 12.",
+                "Voll kostet bei 2x etwa 5 % der Bildrate, auf Grafik im Prozessor bis zu einem Drittel. "
+                "Mit Vulkan geht es nicht (das Bild ist dann Original), mit Neues Vulkan schon.",
                 {{"960x544", "Low (960x544)", "Niedrig (960x544)"},
                  {"", "Original (1000x600)", "Original (1000x600)"},
                  {"1280x720", "Full (720p)", "Voll (720p)"}}};
@@ -352,14 +355,14 @@ SettingsPage GraphicsPage() {
        "How exactly your PC copies the graphics of the Xbox 360.\n"
        "Automatic (recommended): picks what suits your graphics card.\n"
        "Fast: the highest frame rate.\n"
-       "Exact: worth a try when surfaces look wrong. Costs about a third of the frame rate.\n"
+       "Exact: worth a try when surfaces look wrong. Costs about a third of the frame rate, much more on Intel graphics.\n"
        "\n"
        "Only works with DirectX 12.",
        "Wie genau dein PC die Grafik der Xbox 360 nachbildet.\n"
        "Automatisch (empfohlen): nimmt, was zu deiner Grafikkarte passt.\n"
        "Schnell: die h\xC3\xB6" "chste Bildrate.\n"
        "Genau: einen Versuch wert, wenn Oberfl\xC3\xA4" "chen falsch aussehen. Kostet rund ein Drittel der "
-       "Bildrate.\n"
+       "Bildrate, auf Intel-Grafik viel mehr.\n"
        "\n"
        "Geht nur mit DirectX 12.",
        // "auto" (or nothing set): the SDK picks (render_target_cache.cpp); older settings files said "rtv"
@@ -369,21 +372,34 @@ SettingsPage GraphicsPage() {
         {"rov", "Exact", "Genau"}}});
   page.settings.push_back(
       {"d3d12_adapter", "Graphics card", "Grafikkarte",
-       "Which graphics card draws the game, for PCs with more than one.",
-       "Welche Grafikkarte das Spiel darstellt, f\xC3\xBCr PCs mit mehreren Grafikkarten.",
+       "Which graphics card draws the game, for PCs with more than one.\n"
+       "Automatic: the fastest one.\n"
+       "GPU 1 is usually the one your screen is plugged into, on laptops often the slow one.\n"
+       "\n"
+       "Only works with DirectX 12.",
+       "Welche Grafikkarte das Spiel darstellt, f\xC3\xBCr PCs mit mehreren.\n"
+       "Automatisch: die schnellste.\n"
+       "GPU 1 ist meist die, an der dein Bildschirm h\xC3\xA4ngt, bei Laptops oft die langsame.\n"
+       "\n"
+       "Geht nur mit DirectX 12.",
        {{"-1", "Automatic", "Automatisch"}, {"0", "GPU 1", "GPU 1"}, {"1", "GPU 2", "GPU 2"}}});
   page.settings.push_back(
       {"gpu_backend", "DirectX or Vulkan", "DirectX oder Vulkan",
-       "Two ways for the game to use your graphics card. If all is well, leave it on Automatic.\n"
+       "Ways for the game to use your graphics card. If all is well, leave it on Automatic.\n"
        "DirectX 12: tested the most.\n"
-       "Vulkan: just as fast. Worth a try when the game crashes or the picture looks wrong.\n"
-       "New Vulkan (experimental, was called Native Vulkan): faster on weak graphics cards and handhelds. Some "
-       "effects may look wrong, and there are no PlayStation button icons.",
-       "Zwei Wege, wie das Spiel deine Grafikkarte nutzt. L\xC3\xA4uft alles gut, lass es auf Automatisch.\n"
+       "Vulkan: about as fast. Worth a try when the game crashes or the picture looks wrong.\n"
+       "New Vulkan (experimental, was called Native Vulkan): faster on weak graphics cards and "
+       "handhelds. Some effects may look wrong.\n"
+       "\n"
+       "With both Vulkans the game keeps its Xbox button icons.",
+       "Wege, wie das Spiel deine Grafikkarte nutzt. L\xC3\xA4uft alles gut, lass es auf Automatisch.\n"
        "DirectX 12: am meisten getestet.\n"
-       "Vulkan: genauso schnell. Einen Versuch wert, wenn das Spiel abst\xC3\xBCrzt oder das Bild falsch aussieht.\n"
-       "Neues Vulkan (experimentell, hie\xC3\x9F Natives Vulkan): schneller auf schwachen Grafikkarten und "
-       "Handhelds. Manche Effekte k\xC3\xB6nnen falsch aussehen, und PlayStation-Tastensymbole gibt es damit nicht.",
+       "Vulkan: etwa gleich schnell. Einen Versuch wert, wenn das Spiel abst\xC3\xBCrzt oder das Bild "
+       "falsch aussieht.\n"
+       "Neues Vulkan (experimentell, hie\xC3\x9F Natives Vulkan): schneller auf schwachen Grafikkarten "
+       "und Handhelds. Manche Effekte k\xC3\xB6nnen falsch aussehen.\n"
+       "\n"
+       "Mit beiden Vulkans beh\xC3\xA4lt das Spiel seine Xbox-Tastensymbole.",
        {{"any", "Automatic (DirectX 12)", "Automatisch (DirectX 12)"}, {"d3d12", "DirectX 12", "DirectX 12"},
         {"vulkan", "Vulkan", "Vulkan"},
         {"native", "New Vulkan (experimental)", "Neues Vulkan (experimentell)"}}});
@@ -410,8 +426,8 @@ SettingsPage FrameRatePage() {
   // and 143.9 FPS on the title screen with 60 and 144). Walking speed and the intro's pace stay
   // the same at 144 FPS; only loading screens finish sooner. docs/STATUS.md, 2026-10-20. Above 120
   // the physics ran faster until PhysicsStepMinimumHook (Core of Light #226, 2026-12-14; the list
-  // stopped at 144 from 2026-12-11). It now ends at 165, the most this PC reaches in the hub (walks
-  // measured there); 200 and 240 wait for a player's test on a faster PC.
+  // stopped at 144 from 2026-12-11). Walks were
+  // measured up to 165, a player played 240 on a faster PC and found it as fast as 60 (Giants #41, 2026-12-26).
   page.settings.push_back(
       {"frame_rate_limit", "Frame rate limit", "Bildraten-Limit",
        "How many pictures a second the game shows at most: more looks smoother. The game was made for 30 and keeps "
@@ -426,7 +442,9 @@ SettingsPage FrameRatePage() {
         {"60", "60", "60"},
         {"120", "120", "120"},
         {"144", "144", "144"},
-        {"165", "165", "165"}}});
+        {"165", "165", "165"},
+        {"200", "200", "200"},
+        {"240", "240", "240"}}});
   page.settings.push_back({"vsync", "VSync", "VSync",
                            "Keeps the picture from tearing.\n"
                            "On: the picture never splits in two when the camera moves.\n"
@@ -495,14 +513,13 @@ SettingsPage GamePage() {
        "When a Skylander comes onto the portal, the game shows it with its name before you can play.\n"
        "Original: about 3 seconds.\n"
        "Short: 1.5 seconds. Changing figures is about 1.5 seconds quicker.\n"
-       "Skip: the figure is ready to play right away.",
+       "Off: no intro. Your Skylander only jumps into the level.",
        "Wenn ein Skylander aufs Portal kommt, zeigt ihn das Spiel mit Namen, bevor man spielen "
        "kann.\n"
-       "Wie im Spiel: etwa 3 Sekunden.\n"
+       "Original: etwa 3 Sekunden.\n"
        "Kurz: 1,5 Sekunden, der Figurwechsel ist etwa 1,5 Sekunden schneller.\n"
-       "\xC3\x9C" "berspringen: Die Figur ist sofort spielbereit.",
-       {{"0", "Original", "Original"}, {"1.5", "Short", "Kurz"},
-        {"0.1", "Skip", "\xC3\x9C" "berspringen"}}});
+       "Aus: keine Vorstellung, dein Skylander springt nur noch ins Level.",
+       {{"0", "Original", "Original"}, {"1.5", "Short", "Kurz"}, {"0.1", "Off", "Aus"}}});
   page.settings.push_back(skylanders::MovieSkipSetting());
   page.settings.push_back(skylanders::AchievementsSetting());
 #if !REX_PLATFORM_ANDROID
@@ -510,6 +527,8 @@ SettingsPage GamePage() {
 #endif
   // Spiel beenden / neu starten: a controller alone can't press Alt+F4.
   skylanders::AddQuitSettings(page);
+  // F1 opens it too; src/hooks/photo_mode_hook.cpp.
+  page.settings.push_back(skylanders::PhotoModeSetting());
   return page;
 }
 
@@ -523,15 +542,21 @@ SettingsPage PortalPage() {
                "Real portal only: no menu.\n"
                "None: no portal at all.\n"
                "\n"
-               "Real figures are backed up in figures\\real before the game writes to them.",
+               "Automatic keeps a copy of each real figure in Documents\\Skylanders\\Figures\\real before "
+               "the game writes to it. Real portal only makes no copies.\n"
+               "\n"
+               "Changes when you close this menu: your Skylanders come off the portal for a moment.",
                "Woher die Figuren kommen.\n"
-               "Automatisch: Das Portal-Men\xC3\xBC (Xbox-Taste) stellt Figuren auf, und ein echtes Portal of Power "
-               "geht, sobald es eingesteckt ist, f\xC3\xBCr die Figuren, die du hast, und die, die du nicht hast.\n"
+               "Automatisch: Das Portal-Men\xC3\xBC (Xbox-Taste) hat jede Figur, und ein echtes Portal of Power "
+               "funktioniert auch, sobald es eingesteckt ist.\n"
                "Virtuell: nur das Men\xC3\xBC; ein echtes Portal wird nicht benutzt.\n"
                "Nur echtes Portal: ohne Men\xC3\xBC.\n"
                "Keins: gar kein Portal.\n"
                "\n"
-               "Echte Figuren werden in figures\\real gesichert, bevor das Spiel auf sie schreibt.",
+               "Automatisch legt von jeder echten Figur eine Kopie in Dokumente\\Skylanders\\Figures\\real "
+               "ab, bevor das Spiel auf sie schreibt. Nur echtes Portal macht keine Kopien.\n"
+               "\n"
+               "Gilt, sobald du dieses Men\xC3\xBC schlie\xC3\x9Ft: Deine Skylander kommen kurz vom Portal.",
                {{"hybrid", "Automatic (menu + real portal)", "Automatisch (Men\xC3\xBC + echtes Portal)"},
                 {"software", "Virtual (menu only)", "Virtuell (nur Men\xC3\xBC)"},
                 {"usb", "Real portal only", "Nur echtes Portal"},
@@ -553,7 +578,6 @@ SettingsPage PortalPage() {
   mode.options = {{"software", "Virtual (menu)", "Virtuell (Men\xC3\xBC)"},
                   {"none", "None", "Keins"}};
 #endif
-  mode.restart = true;
   page.settings.push_back(mode);
   page.settings.push_back(
       {"portal_menu_auto_open", "Open menu automatically", "Men\xC3\xBC automatisch \xC3\xB6" "ffnen",
@@ -690,11 +714,14 @@ SettingsPage ControlsPage() {
 #if !REX_PLATFORM_ANDROID
   page.settings.push_back(
       {"mnk_mode", "Keyboard and mouse", "Tastatur und Maus",
-       "Play with the keyboard as a controller.", "Mit der Tastatur als Controller spielen."});
+       "Play with keyboard and mouse as a controller. The left mouse button is X, the right one "
+       "Y (the attacks).",
+       "Mit Tastatur und Maus als Controller spielen. Die linke Maustaste ist X, die rechte Y "
+       "(die Angriffe)."});
   Setting keyboard_player{
       "keyboard_player", "Keyboard plays as", "Tastatur spielt als",
       "Which player the keyboard controls. Controllers are assigned in the player menu (L3 + R3).",
-      "Welcher Spieler die Tastatur ist. Controller teilst du im Spieler-Men\xC3\xBC zu (L3 + R3).",
+      "Welchen Spieler die Tastatur steuert. Controller teilst du im Spieler-Men\xC3\xBC zu (L3 + R3).",
       {{"1", "Player 1", "Spieler 1"},
        {"2", "Player 2", "Spieler 2"}}};
   keyboard_player.enabled_by = "mnk_mode";  // greyed while the keyboard is off

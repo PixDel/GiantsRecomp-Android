@@ -1,7 +1,7 @@
 // A shop character in the hub, first step (run_seller, off by default): a second Auric beside the hub's own one, with the
-// game's own button over the head. A press on it ends up in TalkedTo below, not in Auric's shop. When he is made and who has
-// the shop is the library's (portal_rex/run_seller.h); here is only what Giants does for it. There is no shop page yet:
-// TalkedTo gives the shop back at once. Read in the recompiled code and in two memory snapshots (2026-12-24), not run yet.
+// game's own button over the head. A press on it ends up in TalkedTo below, not in Auric's talk. When he is made and who has
+// the shop is the library's (portal_rex/run_seller.h); here is only what Giants does for it. The shop is the game's own menu
+// (shop_store_hook.cpp), or the library's page where that can't open. Read in the recompiled code and in two memory snapshots.
 //
 // How the game makes a character:
 //
@@ -20,7 +20,7 @@
 //
 // - SellerReference sees each `dialogue scratch.status data.activator` being set: the structure it is in, and by whom.
 // - sub_821E2438, the scripts' check of a value, is not asked for `status.activated` while the copy's own script runs: the
-//   answer is always no (the op skips the next +0x1A ops, as the game's does), so the script never gets to Auric's shop.
+//   answer is no (the op skips the next +0x1A ops, as the game's does) unless the shop's menu is to open.
 //   The game's check still runs first, and when it turns to yes the button was his: the `activator` set at the same time is
 //   then known as his, and every later press into it is one on him. Auric's own check is untouched.
 //
@@ -41,10 +41,13 @@
 
 #include "game/toy_portraits.h"
 #include "hooks/script_objects.h"
+#include "hooks/shop_store_hook.h"
 #include "portal_rex/run_seller.h"
 #include "portal_rex/run_shop.h"
 
 REXCVAR_DECLARE(bool, run_seller);  // the library's (portal_rex/run_rules.cpp)
+REXCVAR_DECLARE(bool, run_shop);
+REXCVAR_DECLARE(bool, run_soul_gems);
 
 extern "C" void __imp__sub_821E2438(PPCContext& __restrict ctx, uint8_t* base);
 extern "C" void __imp__sub_821CAD98(PPCContext& __restrict ctx, uint8_t* base);
@@ -52,6 +55,8 @@ extern "C" void sub_821CA8B8(PPCContext& __restrict ctx, uint8_t* base);  // cop
 
 namespace giantsrecomp {
 namespace {
+
+bool SellerWanted() { return REXCVAR_GET(run_seller) && REXCVAR_GET(run_shop) && REXCVAR_GET(run_soul_gems); }
 
 using script::NameIs;
 using script::Readable;
@@ -215,38 +220,40 @@ bool PathIs(uint8_t* base, uint32_t op, const std::array<const char*, N>& names)
   return fits;
 }
 
-void TalkedTo(uint32_t player) {
+// True when his script is to go on: the game's own menu opens.
+bool TalkedTo(uint8_t* base, uint32_t player) {
   const auto answer = skylanders::run::SellerTalkedTo(player);
-  if (answer.open) skylanders::run::OpenShopPage(player, answer.visit);
+  if (!answer.open) return false;
+  if (StoreOpens(base, g_copy, player, answer.visit)) return true;
+  skylanders::run::OpenShopPage(player, answer.visit);
+  return false;
 }
 
-// The seller's script asks whether his button was pressed; `yes`: the game's own answer.
-void Asked(uint8_t* base, bool yes) {
+// The seller's script asks whether his button was pressed; `yes`: the game's own answer. True when it is to go on as after a press.
+bool Asked(uint8_t* base, bool yes) {
   if (yes && !g_active) g_rose = kTogether;
   g_active = yes;
   const bool rose = g_rose > 0;
   if (g_rose > 0) --g_rose;
-  if (!g_pressed_in) return;
+  if (!g_pressed_in) return false;
   if (rose && g_own_activator != g_pressed_in) {
     g_own_activator = g_pressed_in;
     REXLOG_INFO("Seller: his own button is known ({:08X})", g_own_activator);
   }
   if (g_pressed_in != g_own_activator) {
-    if (++g_press_checks < kTogether) return;
+    if (++g_press_checks < kTogether) return false;
     REXLOG_INFO("Seller: a press on another character ({:08X}, the seller's is {:08X})", g_pressed_in, g_own_activator);
     g_pressed_in = 0;
-    return;
+    return false;
   }
   const uint32_t by = g_pressed_by;
   g_pressed_in = 0;
   g_rose = 0;
   for (uint32_t player = 0; player < std::size(g_skylander); ++player) {
-    if (by && by == Skylander(base, player)) {
-      TalkedTo(player);
-      return;
-    }
+    if (by && by == Skylander(base, player)) return TalkedTo(base, player);
   }
   REXLOG_WARN("Seller: talked to by {:08X}, which is no player's Skylander", by);
+  return false;
 }
 
 }  // namespace
@@ -269,6 +276,7 @@ void SellerFrame(PPCContext& ctx, uint8_t* base, const std::string& level, bool 
   if (!level.starts_with("Level_Hub_")) {
     g_watch = g_lost = false;
     g_copy = g_pressed_in = 0;
+    StoreFrame(base, false);
     skylanders::run::SellerFrame({});
     return;
   }
@@ -279,7 +287,7 @@ void SellerFrame(PPCContext& ctx, uint8_t* base, const std::string& level, bool 
     g_copy = 0;
     g_lost = true;
   }
-  g_watch = g_copy || REXCVAR_GET(run_seller);
+  g_watch = g_copy || SellerWanted();
   if (!g_watch) return;
   if (g_frames_to_look) {
     --g_frames_to_look;
@@ -289,6 +297,7 @@ void SellerFrame(PPCContext& ctx, uint8_t* base, const std::string& level, bool 
       REXLOG_INFO("Seller: the players' Skylanders are told at {:08X} and {:08X}", g_skylander[0].at, g_skylander[1].at);
     }
   }
+  StoreFrame(base, true);
   skylanders::run::SellerSight sight;
   const uint32_t first = Skylander(base, 0);
   sight.in_hub = true;
@@ -299,7 +308,7 @@ void SellerFrame(PPCContext& ctx, uint8_t* base, const std::string& level, bool 
   sight.there = g_copy && g_seen;
   sight.gone = g_lost;
   sight.may_open = idle;  // the press itself only gets through without another talk and without a menu
-  sight.players = (first ? 1u : 0u) | (Skylander(base, 1) ? 2u : 0u);
+  sight.players = (first ? 1u : 0u) | (Skylander(base, 1) ? 2u : 0u) | StoreVisitor();
   if (skylanders::run::SellerFrame(sight).make && sight.calm) {
     LoadSoulGemPictures();  // for the shop page, before anybody can open it
     MakeSeller(ctx, base, model, first);
@@ -365,6 +374,7 @@ void SellerReference(uint8_t* base, uint32_t where, uint32_t source, uint32_t op
 // every frame, right before the update of those who play, and the level's start (sub_821E8AD8) once for everybody.
 REX_HOOK_RAW(sub_821CAD98) {
   if (giantsrecomp::g_watch && !giantsrecomp::g_template && ctx.r3.u32) giantsrecomp::NoteTemplate(base, ctx.r3.u32);
+  if (giantsrecomp::g_watch && ctx.r3.u32) giantsrecomp::StoreActor(base, ctx.r3.u32);
   __imp__sub_821CAD98(ctx, base);
 }
 
@@ -373,12 +383,13 @@ REX_HOOK_RAW(sub_821E2438) {
   using namespace giantsrecomp;
   static constexpr std::array<const char*, 2> kActivated = {"status", "activated"};
   const uint32_t op = ctx.r3.u32;
+  const uint32_t before = Load(base, kSkipOps);
   if (!g_running || Load(base, op + 0x20) != 4 || !PathIs(base, op, kActivated)) {
     __imp__sub_821E2438(ctx, base);
+    StoreChecked(ctx, base, op, before);
     return;
   }
-  const uint32_t before = Load(base, kSkipOps);
   __imp__sub_821E2438(ctx, base);
-  Asked(base, Load(base, kSkipOps) == before);  // the game's no is that it skips the ops of a yes
-  Store(base, kSkipOps, before + rex::memory::load_and_swap<uint16_t>(base + op + 0x1A));
+  const bool goes_on = Asked(base, Load(base, kSkipOps) == before);  // the game's no is that it skips the ops of a yes
+  Store(base, kSkipOps, goes_on ? before : before + rex::memory::load_and_swap<uint16_t>(base + op + 0x1A));
 }
