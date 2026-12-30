@@ -109,6 +109,8 @@ SettingsPage GraphicsPage() {
        "60: nur f\xC3\xBCr starke Ger\xC3\xA4te; das Spiel l\xC3\xA4uft so oder so normal "
        "schnell.",
        {{"30", "30 (as on the console)", "30 (wie auf der Konsole)"}, {"60", "60", "60"}}});
+  // The FPS display is on the frame rate page, which Android leaves out.
+  skylanders::AddFrameRateDisplay(page);
 #else
   page.settings.push_back(PresetSetting());
   page.settings.push_back(
@@ -490,6 +492,7 @@ SettingsPage GamePage() {
                     {"finnish", "Suomi", "Suomi"}}};
   language.restart = true;
   page.settings.push_back(language);
+  page.settings.push_back(skylanders::MenuLanguageSetting());  // our menus in French also without a French disc
   Setting intro{"skip_intro", "Skip logos", "Logos \xC3\xBC" "berspringen",
                 "Skips the Activision and Toys for Bob logo videos at start-up.",
                 "\xC3\x9C" "berspringt die Logo-Videos von Activision und Toys for Bob beim Start."};
@@ -705,6 +708,7 @@ SettingsPage ControlsPage() {
        {"", "Off", "Aus"}}));
   // The player menu from here too (its buttons can be switched off).
   page.settings.push_back(skylanders::PlayerMenuSetting());
+  page.settings.push_back(skylanders::PhotoModeButtonsSetting());
   page.settings.push_back(ButtonSetting(
       "settings_menu_buttons", "Settings menu", "Einstellungsmen\xC3\xBC",
       "Opens this menu (keyboard: F4). With Back+X, Quick swap has no button.", "\xC3\x96" "ffnet dieses Men\xC3\xBC (Tastatur: F4). Mit Back+X hat der Schnelltausch keine Taste.",
