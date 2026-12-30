@@ -104,11 +104,19 @@ SettingsPage GraphicsPage() {
   page.settings.push_back(
       {"frame_rate_limit", "Frame rate", "Bildrate",
        "30: as on the console.\n"
-       "60: only for strong devices; the game keeps its normal speed either way.",
+       "60: only for strong devices; the game keeps its normal speed either way.\n"
+       "120, unlimited: for screens with 120 Hz and the strongest devices. Needs a lot of battery and gets warm. The "
+       "screen goes to 120 Hz the next time the game starts, if Android's display settings allow it.",
        "30: wie auf der Konsole.\n"
        "60: nur f\xC3\xBCr starke Ger\xC3\xA4te; das Spiel l\xC3\xA4uft so oder so normal "
-       "schnell.",
-       {{"30", "30 (as on the console)", "30 (wie auf der Konsole)"}, {"60", "60", "60"}}});
+       "schnell.\n"
+       "120, unbegrenzt: f\xC3\xBCr Bildschirme mit 120 Hz und die st\xC3\xA4rksten Ger\xC3\xA4te. Braucht viel "
+       "Akku und wird warm. Der Bildschirm schaltet beim n\xC3\xA4" "chsten Spielstart auf 120 Hz, wenn die "
+       "Anzeige-Einstellungen von Android das erlauben.",
+       {{"30", "30 (as on the console)", "30 (wie auf der Konsole)"},
+        {"60", "60", "60"},
+        {"120", "120", "120"},
+        {"240", "Unlimited (up to 240)", "Unbegrenzt (bis 240)"}}});
   // The FPS display is on the frame rate page, which Android leaves out.
   skylanders::AddFrameRateDisplay(page);
 #else
